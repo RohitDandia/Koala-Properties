@@ -512,6 +512,23 @@ export default function CustomizerDrawer({
                     style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
+                <label
+                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
+                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                >
+                  <span>Auto Time-of-Day Greeting</span>
+                  <input
+                    type="checkbox"
+                    checked={config.hero.showGreeting !== false}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        hero: { ...config.hero, showGreeting: e.target.checked },
+                      })
+                    }
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
+                  />
+                </label>
               </div>
             </div>
           )}

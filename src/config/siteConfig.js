@@ -111,6 +111,7 @@ export const DEFAULT_SITE_CONFIG = {
       'Koala Properties curates Jaipur’s finest luxury villas, boutique penthouses, and architect-designed bungalows across Civil Lines, C-Scheme, Vaishali Nagar, and the Aravalli foothills.',
     primaryCta: 'Explore Residences',
     secondaryCta: 'Book Private Viewing',
+    showGreeting: true,
     backgroundImage: '/images/jaipur-hero.jpg',
     stats: [
       { value: '₹320 Cr+', label: 'Jaipur Portfolio Sold' },
