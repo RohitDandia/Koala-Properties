@@ -201,6 +201,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2025',
       facing: 'North-East · Vastu Compliant',
       featured: true,
+      isSold: false,
     },
     {
       id: 'kp-jpr-02',
@@ -227,6 +228,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2025',
       facing: 'East Facing',
       featured: true,
+      isSold: false,
     },
     {
       id: 'kp-jpr-03',
@@ -253,6 +255,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2024',
       facing: 'East · Vastu Compliant',
       featured: true,
+      isSold: false,
     },
     {
       id: 'kp-jpr-04',
@@ -279,6 +282,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2025',
       facing: 'North Facing',
       featured: false,
+      isSold: true,
     },
     {
       id: 'kp-jpr-05',
@@ -305,6 +309,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2025',
       facing: 'North-East Facing',
       featured: false,
+      isSold: false,
     },
     {
       id: 'kp-jpr-06',
@@ -331,6 +336,7 @@ export const DEFAULT_SITE_CONFIG = {
       yearBuilt: '2026',
       facing: 'East Facing',
       featured: false,
+      isSold: false,
     },
   ],
   testimonials: [

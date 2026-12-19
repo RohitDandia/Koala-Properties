@@ -3,6 +3,8 @@ import { BedDouble, Bath, Maximize2, MapPin, Heart, ArrowUpRight } from 'lucide-
 import { formatCrPrice } from '../utils/themeUtils';
 
 export default function PropertyCard({ property, isSaved, onToggleSave, onSelect }) {
+  const isSold = Boolean(property.isSold);
+
   return (
     <article
       className="card-surface group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
@@ -12,24 +14,42 @@ export default function PropertyCard({ property, isSaved, onToggleSave, onSelect
         <img
           src={property.image}
           alt={property.title}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+            isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
+          }`}
         />
         <div
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(16,24,36,0.28) 0%, transparent 40%, rgba(16,24,36,0.55) 100%)',
+              'linear-gradient(180deg, rgba(16,24,36,0.34) 0%, transparent 42%, rgba(16,24,36,0.62) 100%)',
           }}
         />
 
-        <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-2">
+        <div className="absolute left-3.5 top-3.5 right-14 flex flex-wrap items-center gap-1.5">
+          {isSold ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8B2635] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
+              Sold
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur-md"
+              style={{ backgroundColor: 'rgba(16, 24, 36, 0.84)' }}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              Available
+            </span>
+          )}
+
           <span
             className="rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur-md"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--brand-primary) 82%, transparent)' }}
+            style={{ backgroundColor: 'color-mix(in srgb, var(--brand-primary) 78%, transparent)' }}
           >
             {property.category}
           </span>
-          {property.status && (
+
+          {!isSold && property.status && (
             <span
               className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white"
               style={{ backgroundColor: 'var(--brand-accent)' }}
@@ -60,15 +80,22 @@ export default function PropertyCard({ property, isSaved, onToggleSave, onSelect
         <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between text-white">
           <div>
             <div className="text-[11px] font-medium uppercase tracking-widest text-white/80">
-              Guide Price
+              {isSold ? 'Closed Price' : 'Guide Price'}
             </div>
-            <div className="font-display text-2xl font-semibold tracking-tight">
-              {property.priceDisplay || formatCrPrice(property.priceCr)}
+            <div className="flex items-baseline gap-2">
+              <span className={`font-display text-2xl font-semibold tracking-tight ${isSold ? 'text-white/90' : ''}`}>
+                {property.priceDisplay || formatCrPrice(property.priceCr)}
+              </span>
+              {isSold && (
+                <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+                  Acquired
+                </span>
+              )}
             </div>
           </div>
           <span
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            style={{ backgroundColor: 'var(--brand-accent)' }}
+            style={{ backgroundColor: isSold ? 'rgba(16, 24, 36, 0.85)' : 'var(--brand-accent)' }}
           >
             <ArrowUpRight className="h-4 w-4" />
           </span>
@@ -76,9 +103,18 @@ export default function PropertyCard({ property, isSaved, onToggleSave, onSelect
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--brand-accent)' }}>
-          <MapPin className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">{property.location}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium" style={{ color: 'var(--brand-accent)' }}>
+            <MapPin className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{property.location}</span>
+          </div>
+          <span
+            className={`shrink-0 text-[10px] font-bold uppercase tracking-wider ${
+              isSold ? 'text-[#8B2635]' : 'text-emerald-700'
+            }`}
+          >
+            {isSold ? 'Sold' : 'Available'}
+          </span>
         </div>
 
         <h3

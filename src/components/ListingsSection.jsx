@@ -13,10 +13,14 @@ export default function ListingsSection({
   onToggleSave,
   onSelectProperty,
 }) {
-  const { city, category, query, sortBy, savedOnly } = filters;
+  const { city, category, query, sortBy, savedOnly, availability } = filters;
 
   const hasActiveFilter =
-    city !== 'All' || category !== 'All' || query.trim() !== '' || savedOnly;
+    city !== 'All' ||
+    category !== 'All' ||
+    availability !== 'all' ||
+    query.trim() !== '' ||
+    savedOnly;
 
   return (
     <section id="residences" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
@@ -84,6 +88,21 @@ export default function ListingsSection({
                 style={{ color: 'var(--text-main)' }}
               />
             </div>
+
+            <select
+              value={availability}
+              onChange={(e) => onFilterChange({ availability: e.target.value })}
+              className="rounded-full px-3.5 py-1.5 text-xs font-medium outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--surface-bg)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <option value="all">All Status</option>
+              <option value="available">Available Only</option>
+              <option value="sold">Sold</option>
+            </select>
 
             <select
               value={city}

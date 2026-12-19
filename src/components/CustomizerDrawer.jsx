@@ -34,6 +34,7 @@ export default function CustomizerDrawer({
     beds: 4,
     baths: 4,
     sqft: 4200,
+    isSold: false,
     image: '/images/jaipur-vaishali.jpg',
     description: '',
   });
@@ -99,6 +100,7 @@ export default function CustomizerDrawer({
         'Bespoke Jaipur residential offering represented exclusively by Koala Properties.',
       facing: 'East Facing',
       featured: true,
+      isSold: Boolean(newListing.isSold),
     };
     onUpdateConfig({
       ...config,
@@ -599,23 +601,34 @@ export default function CustomizerDrawer({
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
-                <label
-                  className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
-                  style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
-                >
-                  <Upload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                  <span>Upload Property Photo (Optional)</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) =>
-                      handleImageUpload(e.target.files?.[0], (url) =>
-                        setNewListing({ ...newListing, image: url })
-                      )
-                    }
-                  />
-                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={newListing.isSold ? 'sold' : 'available'}
+                    onChange={(e) => setNewListing({ ...newListing, isSold: e.target.value === 'sold' })}
+                    className="rounded-lg px-3 py-2 text-xs outline-none"
+                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                  >
+                    <option value="available">Status: Available</option>
+                    <option value="sold">Status: Sold</option>
+                  </select>
+                  <label
+                    className="flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
+                  >
+                    <Upload className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                    <span className="truncate">Upload Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleImageUpload(e.target.files?.[0], (url) =>
+                          setNewListing({ ...newListing, image: url })
+                        )
+                      }
+                    />
+                  </label>
+                </div>
                 <button
                   type="submit"
                   className="flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold text-white cursor-pointer"
@@ -643,6 +656,18 @@ export default function CustomizerDrawer({
                         onChange={(e) => handleUpdateListingField(item.id, 'title', e.target.value)}
                         className="flex-1 bg-transparent text-xs font-semibold outline-none"
                       />
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateListingField(item.id, 'isSold', !item.isSold)}
+                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                          item.isSold
+                            ? 'bg-[#8B2635] text-white'
+                            : 'bg-emerald-700 text-white'
+                        }`}
+                        title="Toggle Sold / Available status"
+                      >
+                        {item.isSold ? 'Sold' : 'Available'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteListing(item.id)}

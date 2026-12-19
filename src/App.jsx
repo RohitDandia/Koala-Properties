@@ -12,7 +12,7 @@ import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
 
-const STORAGE_KEY = 'koala_properties_jaipur_v2';
+const STORAGE_KEY = 'koala_properties_jaipur_v3';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
 
 export default function App() {
@@ -66,6 +66,7 @@ export default function App() {
   const [filters, setFilters] = useState({
     city: 'All',
     category: 'All',
+    availability: 'all',
     query: '',
     sortBy: 'featured',
     savedOnly: false,
@@ -128,6 +129,8 @@ export default function App() {
     const q = filters.query.trim().toLowerCase();
     const list = config.listings.filter((item) => {
       if (filters.savedOnly && !savedIds.includes(item.id)) return false;
+      if (filters.availability === 'available' && item.isSold) return false;
+      if (filters.availability === 'sold' && !item.isSold) return false;
       if (filters.city !== 'All' && item.city !== filters.city) return false;
       if (filters.category !== 'All' && item.category !== filters.category) return false;
       if (q) {
@@ -169,6 +172,7 @@ export default function App() {
     setFilters({
       city: locality,
       category: 'All',
+      availability: 'all',
       query: '',
       sortBy: 'featured',
       savedOnly: false,
@@ -180,6 +184,7 @@ export default function App() {
     setFilters({
       city: 'All',
       category: 'All',
+      availability: 'all',
       query: '',
       sortBy: 'featured',
       savedOnly: false,

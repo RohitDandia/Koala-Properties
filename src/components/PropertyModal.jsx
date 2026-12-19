@@ -43,7 +43,9 @@ export default function PropertyModal({
   useEffect(() => {
     if (property) {
       setVisitorNote(
-        `I would like to schedule a private viewing and receive the architectural dossier for ${property.title}.`
+        property.isSold
+          ? `I saw ${property.title} (Sold) and would like to know about similar available residences in ${property.city || 'Jaipur'}.`
+          : `I would like to schedule a private viewing and receive the architectural dossier for ${property.title}.`
       );
       setInquiryResult(null);
       setSubmitError('');
@@ -176,6 +178,19 @@ export default function PropertyModal({
 
           <div className="absolute bottom-5 left-5 right-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between text-white">
             <div>
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                {property.isSold ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8B2635] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+                    <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
+                    Sold
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#101824]/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    Available
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-white/85">
                 <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
                 {property.location}
@@ -186,7 +201,7 @@ export default function PropertyModal({
             </div>
             <div className="sm:text-right">
               <div className="text-[11px] uppercase tracking-widest text-white/75">
-                Guide Price
+                {property.isSold ? 'Closed Price' : 'Guide Price'}
               </div>
               <div className="font-display text-3xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
                 {property.priceDisplay || formatCrPrice(property.priceCr)}
@@ -347,13 +362,17 @@ export default function PropertyModal({
             >
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest" style={{ color: 'var(--brand-accent)' }}>
                 <ShieldCheck className="h-4 w-4" />
-                <span>Private Dossier &amp; Viewing</span>
+                <span>{property.isSold ? 'Residence Acquired' : 'Private Dossier & Viewing'}</span>
               </div>
               <h3 className="mt-2 font-display text-2xl font-semibold">
-                Arrange a Private Walkthrough
+                {property.isSold
+                  ? 'Request Similar Residences'
+                  : 'Arrange a Private Walkthrough'}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                Receive floor plans, JDA patta summary, and preferred viewing slots from our Jaipur senior advisor.
+                {property.isSold
+                  ? `This residence has been sold. Leave your details to preview comparable off-market homes in ${property.city || 'Jaipur'}.`
+                  : 'Receive floor plans, JDA patta summary, and preferred viewing slots from our Jaipur senior advisor.'}
               </p>
 
               {inquiryResult ? (
@@ -462,7 +481,11 @@ export default function PropertyModal({
                     ) : (
                       <Calendar className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
                     )}
-                    {submitting ? 'Sending...' : 'Request Private Viewing'}
+                    {submitting
+                      ? 'Sending...'
+                      : property.isSold
+                      ? 'Inquire About Similar Homes'
+                      : 'Request Private Viewing'}
                   </button>
                 </form>
               )}
