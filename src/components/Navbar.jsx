@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Menu, X, SlidersHorizontal, Heart, Calendar } from 'lucide-react';
+import { Menu, X, SlidersHorizontal, Heart, Calendar, Phone } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
 export default function Navbar({
@@ -30,36 +30,58 @@ export default function Navbar({
   return (
     <header
       className={`sticky top-0 z-40 transition-shadow duration-200 backdrop-blur-md ${
-        scrolled ? 'shadow-sm' : ''
+        scrolled ? 'shadow-md' : ''
       }`}
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--surface-bg) 92%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--surface-bg) 94%, transparent)',
         borderBottom: '1px solid var(--border-subtle)',
       }}
     >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        <a href="#top" className="focus:outline-none">
-          <BrandLogo brand={config.brand} size="md" />
-        </a>
+      <div className="flex w-full items-center justify-between gap-6 px-4 py-3 sm:px-6 lg:px-8 xl:px-10 2xl:grid 2xl:grid-cols-[1fr_auto_1fr] 2xl:items-center 2xl:px-16">
+        {/* Left: Brand + Advisory Direct Line */}
+        <div className="flex items-center gap-5 2xl:justify-self-start">
+          <a href="#top" className="focus:outline-none shrink-0">
+            <BrandLogo brand={config.brand} size="md" />
+          </a>
 
-        <nav className="hidden items-center gap-7 lg:flex">
+          <div
+            className="hidden h-7 w-px 2xl:block"
+            style={{ backgroundColor: 'var(--border-subtle)' }}
+          />
+          <a
+            href={`tel:${config.contact.phone.replace(/\s+/g, '')}`}
+            className="hidden items-center gap-1.5 text-xs font-medium transition-opacity hover:opacity-80 2xl:inline-flex whitespace-nowrap"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            <Phone className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+            <span>{config.contact.phone}</span>
+          </a>
+        </div>
+
+        {/* Center: Primary Navigation */}
+        <nav className="hidden items-center gap-6 xl:gap-7 2xl:gap-9 lg:flex 2xl:justify-self-center">
           {navLinks.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-medium transition-opacity hover:opacity-75"
+              className="group relative py-1 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80"
               style={{ color: 'var(--text-main)' }}
             >
-              {link.label}
+              <span>{link.label}</span>
+              <span
+                className="pointer-events-none absolute inset-x-0 -bottom-0.5 h-[1.5px] origin-center scale-x-0 transition-transform duration-200 group-hover:scale-x-100"
+                style={{ backgroundColor: 'var(--brand-accent)' }}
+              />
             </a>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        {/* Right: Actions */}
+        <div className="hidden items-center gap-2.5 lg:flex 2xl:justify-self-end">
           <button
             type="button"
             onClick={onToggleSavedFilter}
-            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all cursor-pointer hover:opacity-90"
             style={{
               border: '1px solid var(--border-subtle)',
               backgroundColor: showingSavedOnly
@@ -83,7 +105,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenCustomizer}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium transition-all cursor-pointer hover:opacity-90"
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all cursor-pointer hover:opacity-90"
               style={{
                 border: '1px solid var(--brand-accent)',
                 backgroundColor: 'var(--brand-accent-soft)',
@@ -97,7 +119,7 @@ export default function Navbar({
 
           <a
             href="#contact"
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-95 shadow-sm"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-opacity hover:opacity-95 shadow-sm"
             style={{ backgroundColor: 'var(--brand-primary)' }}
           >
             <Calendar className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
@@ -105,6 +127,7 @@ export default function Navbar({
           </a>
         </div>
 
+        {/* Mobile Actions */}
         <div className="flex items-center gap-2 lg:hidden">
           {studioUnlocked && (
             <button

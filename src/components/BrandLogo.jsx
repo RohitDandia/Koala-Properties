@@ -6,18 +6,18 @@ export default function BrandLogo({ brand, size = 'md', onDark = false }) {
 
   const frameClass = (() => {
     if (brand.logoStyle === 'circle') {
-      return `${dimensions} rounded-full overflow-hidden bg-white p-0.5 ring-1 ring-[var(--brand-accent)]/60 shadow-sm shrink-0`;
+      return `${dimensions} rounded-full overflow-hidden bg-white ring-1 ring-[var(--brand-accent)]/60 shadow-sm shrink-0`;
     }
     if (brand.logoStyle === 'blend' && !onDark) {
       return `${dimensions} overflow-hidden shrink-0`;
     }
-    return `${dimensions} rounded-xl overflow-hidden bg-white p-0.5 border border-[var(--brand-accent)]/45 shadow-sm shrink-0`;
+    return `${dimensions} rounded-xl overflow-hidden bg-white border border-[var(--brand-accent)]/45 shadow-sm shrink-0`;
   })();
 
   const imgClass =
     brand.logoStyle === 'blend' && !onDark
-      ? 'h-full w-full object-contain mix-blend-multiply'
-      : 'h-full w-full object-contain';
+      ? 'h-full w-full object-contain scale-115 mix-blend-multiply'
+      : 'h-full w-full object-contain scale-115';
 
   return (
     <div className="flex items-center gap-3 select-none">
@@ -31,7 +31,7 @@ export default function BrandLogo({ brand, size = 'md', onDark = false }) {
       <div className="leading-tight">
         <div
           className={`font-display font-semibold tracking-wide ${
-            size === 'lg' ? 'text-2xl' : 'text-xl'
+            size === 'lg' ? 'text-2xl' : 'text-[22px]'
           }`}
           style={{ color: onDark ? '#FFFFFF' : 'var(--text-main)' }}
         >
