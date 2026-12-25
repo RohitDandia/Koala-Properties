@@ -253,11 +253,10 @@ export default function ContactSection({ contact, brand, formIntegration }) {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                      Email
+                      Email <span className="font-normal normal-case opacity-75">(Optional)</span>
                     </label>
                     <input
                       type="email"
-                      required
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       placeholder="name@domain.com"
