@@ -3,7 +3,6 @@ import {
   Mail,
   MapPin,
   Phone,
-  Clock,
   Send,
   CheckCircle2,
   MessageCircle,
@@ -99,7 +98,7 @@ export default function ContactSection({ contact, brand, formIntegration }) {
               <Mail className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
               <div>
                 <div className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Concierge Email
+                  Email
                 </div>
                 <a
                   href={`mailto:${contact.email}`}
@@ -115,22 +114,10 @@ export default function ContactSection({ contact, brand, formIntegration }) {
               <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
               <div>
                 <div className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Private Lounge
+                  Office Location
                 </div>
                 <div className="text-sm font-medium" style={{ color: 'var(--text-main)' }}>
                   {contact.address}
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3.5">
-              <Clock className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
-              <div>
-                <div className="text-xs uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Viewing Hours
-                </div>
-                <div className="text-sm font-medium" style={{ color: 'var(--text-main)' }}>
-                  {contact.hours}
                 </div>
               </div>
             </div>

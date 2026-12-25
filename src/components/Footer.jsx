@@ -61,7 +61,7 @@ export default function Footer({ config, studioUnlocked, onOpenCustomizer, onSel
               className="text-[11px] font-semibold uppercase tracking-[0.2em]"
               style={{ color: 'var(--brand-accent)' }}
             >
-              Private Advisory Lounge
+              Office Location
             </div>
             <div className="text-xs leading-relaxed text-white/80">
               {config.contact.address}
