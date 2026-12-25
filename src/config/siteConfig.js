@@ -169,10 +169,11 @@ export const DEFAULT_SITE_CONFIG = {
     ],
   },
   contact: {
-    phone: '+91 98290 44510',
-    email: 'concierge@koalaproperties.in',
-    whatsapp: '919829044510',
-    address: 'Suite 304, Prithviraj Road, C-Scheme, Jaipur, Rajasthan 302001',
+    phone: '+91 9602094339',
+    email: 'Koalajaipur@gmail.com',
+    whatsapp: '919602094339',
+    address:
+      'House No. 201, Thakur Residency, Kesar Vihar, Sawai Gaitor, Jagatpura, Jaipur, Rajasthan, India',
     hours: 'Mon – Sun · 10:00 AM – 7:30 PM IST',
     instagram: '@koalaproperties.jaipur',
   },

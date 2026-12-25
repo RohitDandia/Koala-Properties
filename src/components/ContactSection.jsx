@@ -285,6 +285,7 @@ export default function ContactSection({ contact, brand, formIntegration }) {
                     >
                       <option>Civil Lines</option>
                       <option>C-Scheme</option>
+                      <option>Jagatpura</option>
                       <option>Vaishali Nagar</option>
                       <option>Bapu Nagar</option>
                       <option>Jawahar Circle</option>

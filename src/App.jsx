@@ -12,7 +12,7 @@ import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
 
-const STORAGE_KEY = 'koala_properties_jaipur_v4';
+const STORAGE_KEY = 'koala_properties_jaipur_v5';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
 
 export default function App() {
