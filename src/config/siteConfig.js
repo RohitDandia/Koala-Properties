@@ -108,7 +108,7 @@ export const DEFAULT_SITE_CONFIG = {
     eyebrow: 'PRIVATE RESIDENTIAL COLLECTION · JAIPUR',
     headline: 'Jaipur Homes Defined by Quiet Architecture & Timeless Warmth',
     subheadline:
-      'Koala Properties curates Jaipur’s finest luxury villas, boutique penthouses, and architect-designed bungalows across Civil Lines, C-Scheme, Vaishali Nagar, and the Aravalli foothills.',
+      'Koala Properties curates Jaipur’s finest villas, apartments/flats, and architect-designed kothis across Civil Lines, C-Scheme, Vaishali Nagar, and the Aravalli foothills.',
     primaryCta: 'Explore Residences',
     secondaryCta: 'Book Private Viewing',
     showGreeting: true,
@@ -128,7 +128,7 @@ export const DEFAULT_SITE_CONFIG = {
     },
     {
       name: 'C-Scheme',
-      subtitle: 'Central Park Penthouses',
+      subtitle: 'Central Park Apartments & Flats',
       guideRange: '₹4.5 Cr – ₹11 Cr',
       image: '/images/jaipur-c-scheme.jpg',
     },
@@ -179,10 +179,10 @@ export const DEFAULT_SITE_CONFIG = {
   listings: [
     {
       id: 'kp-jpr-01',
-      title: 'The Prithviraj Sandstone Bungalow',
+      title: 'The Prithviraj Sandstone Kothi',
       location: 'Civil Lines, Jaipur',
       city: 'Civil Lines',
-      category: 'Private Bungalow',
+      category: 'Kothi',
       status: 'Signature Estate',
       priceCr: 12.5,
       priceDisplay: '₹12.50 Cr',
@@ -206,10 +206,10 @@ export const DEFAULT_SITE_CONFIG = {
     },
     {
       id: 'kp-jpr-02',
-      title: 'Bhagwan Das Terrace Penthouse',
+      title: 'Bhagwan Das Terrace Residence',
       location: 'C-Scheme, Jaipur',
       city: 'C-Scheme',
-      category: 'Penthouse',
+      category: 'Apartments/Flats',
       status: 'Private Listing',
       priceCr: 6.9,
       priceDisplay: '₹6.90 Cr',
@@ -225,7 +225,7 @@ export const DEFAULT_SITE_CONFIG = {
         'Steps from Central Park, C-Scheme',
       ],
       description:
-        'Occupying the full penthouse level of a low-density 12-home building in C-Scheme, this residence opens onto a landscaped terrace overlooking Central Park’s canopy with 12-foot ceilings and acoustic glazing.',
+        'Occupying a full private floor of a low-density 12-home building in C-Scheme, this spacious flat opens onto a landscaped terrace overlooking Central Park’s canopy with 12-foot ceilings and acoustic glazing.',
       yearBuilt: '2025',
       facing: 'East Facing',
       featured: true,
@@ -236,7 +236,7 @@ export const DEFAULT_SITE_CONFIG = {
       title: 'Aravalli Ridge Courtyard Villa',
       location: 'Amer Foothills, Kukas, Jaipur',
       city: 'Amer Foothills',
-      category: 'Luxury Villa',
+      category: 'Villa',
       status: 'Featured',
       priceCr: 9.25,
       priceDisplay: '₹9.25 Cr',
@@ -263,7 +263,7 @@ export const DEFAULT_SITE_CONFIG = {
       title: 'Chitrakoot Sandstone Duplex Villa',
       location: 'Vaishali Nagar, Jaipur',
       city: 'Vaishali Nagar',
-      category: 'Luxury Villa',
+      category: 'Villa',
       status: 'New Release',
       priceCr: 4.35,
       priceDisplay: '₹4.35 Cr',
@@ -290,7 +290,7 @@ export const DEFAULT_SITE_CONFIG = {
       title: 'The Canopy Sky Residence',
       location: 'Jawahar Circle, Malviya Nagar, Jaipur',
       city: 'Jawahar Circle',
-      category: 'Luxury Apartment',
+      category: 'Apartments/Flats',
       status: 'Featured',
       priceCr: 2.85,
       priceDisplay: '₹2.85 Cr',
@@ -314,10 +314,10 @@ export const DEFAULT_SITE_CONFIG = {
     },
     {
       id: 'kp-jpr-06',
-      title: 'Bapu Nagar Heritage Courtyard Home',
+      title: 'Bapu Nagar Heritage Courtyard Kothi',
       location: 'Bapu Nagar, Jaipur',
       city: 'Bapu Nagar',
-      category: 'Private Bungalow',
+      category: 'Kothi',
       status: 'Private Listing',
       priceCr: 7.4,
       priceDisplay: '₹7.40 Cr',
@@ -349,9 +349,9 @@ export const DEFAULT_SITE_CONFIG = {
     },
     {
       quote:
-        'Their C-Scheme penthouse curation is unmatched. The home we bought wasn’t listed on public portals and checked every Vastu and sunlight detail.',
+        'Their C-Scheme apartment curation is unmatched. The home we bought wasn’t listed on public portals and checked every Vastu and sunlight detail.',
       author: 'Rajeshwar Singhania',
-      role: 'Acquired Penthouse in C-Scheme, Jaipur',
+      role: 'Acquired Terrace Flat in C-Scheme, Jaipur',
     },
     {
       quote:

@@ -28,7 +28,7 @@ export default function CustomizerDrawer({
     title: '',
     location: '',
     city: 'Civil Lines',
-    category: 'Luxury Villa',
+    category: 'Villa',
     status: 'New Release',
     priceCr: '6.50',
     beds: 4,
@@ -577,10 +577,9 @@ export default function CustomizerDrawer({
                     className="rounded-lg px-3 py-2 text-xs outline-none"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   >
-                    <option>Luxury Villa</option>
-                    <option>Penthouse</option>
-                    <option>Private Bungalow</option>
-                    <option>Luxury Apartment</option>
+                    <option>Apartments/Flats</option>
+                    <option>Villa</option>
+                    <option>Kothi</option>
                   </select>
                   <input
                     type="number"

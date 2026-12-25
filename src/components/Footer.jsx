@@ -17,7 +17,7 @@ export default function Footer({ config, studioUnlocked, onOpenCustomizer, onSel
           <div className="md:col-span-5 space-y-4">
             <BrandLogo brand={config.brand} size="md" onDark />
             <p className="max-w-sm text-xs leading-relaxed text-white/70">
-              Private residential advisory specializing in verified JDA freehold bungalows, luxury courtyard villas, and boutique penthouses across Jaipur.
+              Private residential advisory specializing in verified JDA freehold kothis, courtyard villas, and luxury apartments/flats across Jaipur.
             </p>
             {studioUnlocked && (
               <button
