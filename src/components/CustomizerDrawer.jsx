@@ -38,8 +38,7 @@ export default function CustomizerDrawer({
     category: 'Villa',
     status: 'New Release',
     priceCr: '6.50',
-    beds: 4,
-    baths: 4,
+    bhk: '',
     sqft: 4200,
     isSold: false,
     image: '/images/jaipur-vaishali.jpg',
@@ -72,8 +71,7 @@ export default function CustomizerDrawer({
       status: newListing.status || 'New Release',
       priceCr: priceNum,
       priceDisplay: formatCrPrice(priceNum),
-      beds: Number(newListing.beds) || 3,
-      baths: Number(newListing.baths) || 3,
+      bhk: newListing.bhk.trim() || '3-4 BHK',
       sqft: Number(newListing.sqft) || 3000,
       image: newListing.image || '/images/jaipur-vaishali.jpg',
       highlights: ['Private Viewing Available', 'JDA Patta & RERA Verified'],
@@ -92,6 +90,7 @@ export default function CustomizerDrawer({
       ...newListing,
       title: '',
       location: '',
+      bhk: '',
       description: '',
     });
   };
@@ -555,20 +554,12 @@ export default function CustomizerDrawer({
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <input
-                    type="number"
-                    value={newListing.beds}
-                    onChange={(e) => setNewListing({ ...newListing, beds: e.target.value })}
-                    placeholder="Beds"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  />
-                  <input
-                    type="number"
-                    value={newListing.baths}
-                    onChange={(e) => setNewListing({ ...newListing, baths: e.target.value })}
-                    placeholder="Baths"
+                    type="text"
+                    value={newListing.bhk}
+                    onChange={(e) => setNewListing({ ...newListing, bhk: e.target.value })}
+                    placeholder="BHK (e.g. 3-4 BHK, 5 BHK)"
                     className="rounded-lg px-3 py-2 text-xs outline-none"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
@@ -576,7 +567,7 @@ export default function CustomizerDrawer({
                     type="number"
                     value={newListing.sqft}
                     onChange={(e) => setNewListing({ ...newListing, sqft: e.target.value })}
-                    placeholder="Sq.ft."
+                    placeholder="Area (sq.ft.)"
                     className="rounded-lg px-3 py-2 text-xs outline-none"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
@@ -676,6 +667,24 @@ export default function CustomizerDrawer({
                         step="0.05"
                         value={item.priceCr}
                         onChange={(e) => handleUpdateListingField(item.id, 'priceCr', e.target.value)}
+                        className="rounded-lg px-2.5 py-1.5 outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <input
+                        type="text"
+                        value={item.bhk ?? (item.beds ? `${item.beds} BHK` : '')}
+                        onChange={(e) => handleUpdateListingField(item.id, 'bhk', e.target.value)}
+                        placeholder="BHK (e.g. 3-4 BHK)"
+                        className="rounded-lg px-2.5 py-1.5 outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                      <input
+                        type="number"
+                        value={item.sqft}
+                        onChange={(e) => handleUpdateListingField(item.id, 'sqft', e.target.value)}
+                        placeholder="Sq.ft."
                         className="rounded-lg px-2.5 py-1.5 outline-none"
                         style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                       />

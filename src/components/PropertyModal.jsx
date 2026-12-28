@@ -3,7 +3,6 @@ import {
   X,
   MapPin,
   BedDouble,
-  Bath,
   Maximize2,
   Compass,
   Calendar,
@@ -214,7 +213,7 @@ export default function PropertyModal({
           <div className="lg:col-span-7 space-y-6">
             {/* Key metrics strip */}
             <div
-              className="grid grid-cols-2 gap-3 rounded-xl p-4 sm:grid-cols-4"
+              className="grid grid-cols-1 gap-3 rounded-xl p-4 sm:grid-cols-3"
               style={{
                 backgroundColor: 'var(--surface-bg)',
                 border: '1px solid var(--border-subtle)',
@@ -222,20 +221,11 @@ export default function PropertyModal({
             >
               <div>
                 <div className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Bedrooms
+                  Configuration
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                   <BedDouble className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
-                  {property.beds} Suites
-                </div>
-              </div>
-              <div>
-                <div className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Bathrooms
-                </div>
-                <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
-                  <Bath className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
-                  {property.baths} Baths
+                  {property.bhk || (property.beds ? `${property.beds} BHK` : 'Custom BHK')}
                 </div>
               </div>
               <div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { BedDouble, Bath, Maximize2, MapPin, Heart, ArrowUpRight } from 'lucide-react';
+import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight } from 'lucide-react';
 import { formatCrPrice } from '../utils/themeUtils';
 
 export default function PropertyCard({ property, isSaved, onToggleSave, onSelect }) {
@@ -140,11 +140,7 @@ export default function PropertyCard({ property, isSaved, onToggleSave, onSelect
         >
           <span className="inline-flex items-center gap-1.5">
             <BedDouble className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-            {property.beds} Beds
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Bath className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-            {property.baths} Baths
+            {property.bhk || (property.beds ? `${property.beds} BHK` : 'Custom BHK')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Maximize2 className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />

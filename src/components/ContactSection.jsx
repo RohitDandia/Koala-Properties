@@ -317,7 +317,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                     rows={4}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    placeholder="Share preferred Jaipur localities, bedroom count, apartments/flats, villa, or kothi preference, or a residence you'd like to list..."
+                    placeholder="Share preferred Jaipur localities, BHK (e.g. 3-4 BHK, 5 BHK), apartments/flats, villa, or kothi preference, or a residence you'd like to list..."
                     className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
                     style={{
                       backgroundColor: 'var(--surface-bg)',
