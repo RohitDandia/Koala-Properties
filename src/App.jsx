@@ -84,6 +84,7 @@ export default function App() {
     const params = new URLSearchParams(window.location.search);
     return params.get('studio') === 'true';
   });
+  const [editingListingId, setEditingListingId] = useState(null);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -244,6 +245,11 @@ export default function App() {
           onFilterChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
           onResetFilters={handleResetFilters}
           savedIds={savedIds}
+          studioUnlocked={studioUnlocked}
+          onEditListing={(id) => {
+            setEditingListingId(id);
+            setCustomizerOpen(true);
+          }}
           onToggleSave={handleToggleSave}
           onSelectProperty={setSelectedProperty}
         />
@@ -284,10 +290,14 @@ export default function App() {
 
       <CustomizerDrawer
         isOpen={customizerOpen}
-        onClose={() => setCustomizerOpen(false)}
+        onClose={() => {
+          setCustomizerOpen(false);
+          setEditingListingId(null);
+        }}
         config={config}
         onUpdateConfig={setConfig}
         onResetConfig={handleResetConfig}
+        initialEditingListingId={editingListingId}
       />
     </div>
   );

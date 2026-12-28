@@ -10,6 +10,8 @@ export default function ListingsSection({
   onFilterChange,
   onResetFilters,
   savedIds,
+  studioUnlocked,
+  onEditListing,
   onToggleSave,
   onSelectProperty,
 }) {
@@ -186,6 +188,8 @@ export default function ListingsSection({
               key={property.id}
               property={property}
               isSaved={savedIds.includes(property.id)}
+              studioUnlocked={studioUnlocked}
+              onEditListing={onEditListing}
               onToggleSave={onToggleSave}
               onSelect={onSelectProperty}
             />

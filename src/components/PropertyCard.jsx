@@ -1,8 +1,15 @@
 import React from 'react';
-import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight } from 'lucide-react';
+import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil } from 'lucide-react';
 import { formatCrPrice } from '../utils/themeUtils';
 
-export default function PropertyCard({ property, isSaved, onToggleSave, onSelect }) {
+export default function PropertyCard({
+  property,
+  isSaved,
+  studioUnlocked,
+  onEditListing,
+  onToggleSave,
+  onSelect,
+}) {
   const isSold = Boolean(property.isSold);
 
   return (
@@ -59,23 +66,39 @@ export default function PropertyCard({ property, isSaved, onToggleSave, onSelect
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleSave(property.id);
-          }}
-          aria-label={isSaved ? 'Remove from saved' : 'Save residence'}
-          className="absolute right-3.5 top-3.5 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer shadow-sm"
-        >
-          <Heart
-            className="h-4 w-4 transition-colors"
-            style={{
-              color: isSaved ? 'var(--brand-accent)' : '#101824',
-              fill: isSaved ? 'var(--brand-accent)' : 'none',
+        <div className="absolute right-3.5 top-3.5 flex items-center gap-2">
+          {studioUnlocked && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEditListing(property.id);
+              }}
+              aria-label={`Edit ${property.title}`}
+              title="Edit this residence"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-[#101824] backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer shadow-sm"
+            >
+              <Pencil className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSave(property.id);
             }}
-          />
-        </button>
+            aria-label={isSaved ? 'Remove from saved' : 'Save residence'}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 backdrop-blur-sm transition-transform hover:scale-105 cursor-pointer shadow-sm"
+          >
+            <Heart
+              className="h-4 w-4 transition-colors"
+              style={{
+                color: isSaved ? 'var(--brand-accent)' : '#101824',
+                fill: isSaved ? 'var(--brand-accent)' : 'none',
+              }}
+            />
+          </button>
+        </div>
 
         <div className="absolute bottom-3.5 left-3.5 right-3.5 flex items-end justify-between text-white">
           <div>
