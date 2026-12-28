@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   X,
-  Palette,
   Type,
   Building2,
   Phone,
@@ -10,10 +9,8 @@ import {
   RotateCcw,
   Download,
   Upload,
-  Check,
   MailCheck,
 } from 'lucide-react';
-import { THEME_PRESETS, FONT_PAIRINGS } from '../config/siteConfig';
 import { formatCrPrice } from '../utils/themeUtils';
 
 export default function CustomizerDrawer({
@@ -23,7 +20,7 @@ export default function CustomizerDrawer({
   onUpdateConfig,
   onResetConfig,
 }) {
-  const [activeTab, setActiveTab] = useState('theme');
+  const [activeTab, setActiveTab] = useState('listings');
   const [newLocationInput, setNewLocationInput] = useState('');
   const [showLocationsEditor, setShowLocationsEditor] = useState(false);
 
@@ -50,31 +47,6 @@ export default function CustomizerDrawer({
   });
 
   if (!isOpen) return null;
-
-  const updateThemeColor = (key, value) => {
-    onUpdateConfig({
-      ...config,
-      theme: {
-        ...config.theme,
-        presetId: 'custom',
-        colors: {
-          ...config.theme.colors,
-          [key]: value,
-        },
-      },
-    });
-  };
-
-  const applyPreset = (preset) => {
-    onUpdateConfig({
-      ...config,
-      theme: {
-        ...config.theme,
-        presetId: preset.id,
-        colors: { ...preset.colors },
-      },
-    });
-  };
 
   const handleImageUpload = (file, onResult) => {
     if (!file) return;
@@ -219,9 +191,8 @@ export default function CustomizerDrawer({
   };
 
   const tabs = [
-    { id: 'theme', label: 'Theme', icon: Palette },
-    { id: 'brand', label: 'Brand & Hero', icon: Type },
     { id: 'listings', label: 'Listings', icon: Building2 },
+    { id: 'brand', label: 'Brand & Hero', icon: Type },
     { id: 'contact', label: 'Leads & Info', icon: Phone },
   ];
 
@@ -245,7 +216,7 @@ export default function CustomizerDrawer({
               KOALA OWNER STUDIO (?studio=true)
             </div>
             <h2 className="font-display text-2xl font-semibold">
-              Site &amp; Theme Customizer
+              Site &amp; Listings Manager
             </h2>
           </div>
           <button
@@ -259,7 +230,7 @@ export default function CustomizerDrawer({
         </div>
 
         <div
-          className="grid grid-cols-4 border-b px-3 pt-2"
+          className="grid grid-cols-3 border-b px-3 pt-2"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           {tabs.map((tab) => {
@@ -284,139 +255,6 @@ export default function CustomizerDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          {activeTab === 'theme' && (
-            <>
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Curated Theme Presets
-                </h3>
-                <div className="mt-3 space-y-2.5">
-                  {THEME_PRESETS.map((preset) => {
-                    const selected = config.theme.presetId === preset.id;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyPreset(preset)}
-                        className="flex w-full items-center justify-between rounded-xl p-3 text-left transition-all cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--surface-bg)',
-                          border: selected
-                            ? '1.5px solid var(--brand-accent)'
-                            : '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <div>
-                          <div className="flex items-center gap-1.5 text-sm font-semibold">
-                            <span>{preset.name}</span>
-                            {selected && <Check className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />}
-                          </div>
-                          <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                            {preset.description}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0 ml-2">
-                          <span className="h-5 w-5 rounded-full border border-black/10" style={{ backgroundColor: preset.colors.primary }} />
-                          <span className="h-5 w-5 rounded-full border border-black/10" style={{ backgroundColor: preset.colors.accent }} />
-                          <span className="h-5 w-5 rounded-full border border-black/10" style={{ backgroundColor: preset.colors.bg }} />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Fine-Tune Palette
-                </h3>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {[
-                    { key: 'primary', label: 'Primary Brand' },
-                    { key: 'accent', label: 'Gold / Accent' },
-                    { key: 'bg', label: 'Page Background' },
-                    { key: 'card', label: 'Card Surface' },
-                    { key: 'textMain', label: 'Heading Text' },
-                    { key: 'textMuted', label: 'Body Muted' },
-                  ].map((item) => (
-                    <label
-                      key={item.key}
-                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium"
-                      style={{
-                        backgroundColor: 'var(--surface-bg)',
-                        border: '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <span>{item.label}</span>
-                      <input
-                        type="color"
-                        value={config.theme.colors[item.key]}
-                        onChange={(e) => updateThemeColor(item.key, e.target.value)}
-                        className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
-                      />
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Typography Pairing
-                </h3>
-                <div className="mt-2.5 space-y-2">
-                  {FONT_PAIRINGS.map((font) => {
-                    const active = config.theme.fontPairing === font.id;
-                    return (
-                      <button
-                        key={font.id}
-                        type="button"
-                        onClick={() =>
-                          onUpdateConfig({
-                            ...config,
-                            theme: { ...config.theme, fontPairing: font.id },
-                          })
-                        }
-                        className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left cursor-pointer"
-                        style={{
-                          backgroundColor: 'var(--surface-bg)',
-                          border: active
-                            ? '1.5px solid var(--brand-accent)'
-                            : '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <span className="text-xs font-semibold">{font.name}</span>
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {font.preview}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  <span>Card Corner Radius</span>
-                  <span>{config.theme.borderRadius}px</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="24"
-                  step="2"
-                  value={config.theme.borderRadius}
-                  onChange={(e) =>
-                    onUpdateConfig({
-                      ...config,
-                      theme: { ...config.theme, borderRadius: Number(e.target.value) },
-                    })
-                  }
-                  className="mt-2 w-full accent-[var(--brand-accent)]"
-                />
-              </div>
-            </>
-          )}
-
           {activeTab === 'brand' && (
             <div className="space-y-4">
               <div>

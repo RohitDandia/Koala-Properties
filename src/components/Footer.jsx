@@ -38,7 +38,7 @@ export default function Footer({
                   color: 'var(--brand-accent)',
                 }}
               >
-                Open Theme &amp; Content Studio
+                Open Owner Studio
               </button>
             )}
           </div>

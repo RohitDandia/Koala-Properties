@@ -25,11 +25,7 @@ export default function App() {
         ...DEFAULT_SITE_CONFIG,
         ...parsed,
         brand: { ...DEFAULT_SITE_CONFIG.brand, ...parsed.brand },
-        theme: {
-          ...DEFAULT_SITE_CONFIG.theme,
-          ...parsed.theme,
-          colors: { ...DEFAULT_SITE_CONFIG.theme.colors, ...parsed.theme?.colors },
-        },
+        theme: DEFAULT_SITE_CONFIG.theme,
         formIntegration: {
           ...DEFAULT_SITE_CONFIG.formIntegration,
           ...parsed.formIntegration,
