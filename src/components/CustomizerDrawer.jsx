@@ -26,32 +26,69 @@ import {
 import { formatPropertyPrice, toPriceCr, getListingImages } from '../utils/themeUtils';
 import { getLocalLeads } from '../utils/formService';
 
-async function uploadImageAsset(file) {
-  const dataUrl = await new Promise((resolve, reject) => {
+async function compressImageToDataUrl(file, maxDimension = 1600, quality = 0.84) {
+  const rawDataUrl = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => resolve(e.target?.result);
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
 
-  try {
-    const res = await fetch('/api/upload-image', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fileName: file.name,
-        contentType: file.type,
-        base64Data: dataUrl,
-      }),
-    });
-    if (res.ok) {
+  if (typeof document === 'undefined') return rawDataUrl;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxDimension || height > maxDimension) {
+        const scale = maxDimension / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(rawDataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      const compressed = canvas.toDataURL('image/jpeg', quality);
+      resolve(compressed.length < String(rawDataUrl).length ? compressed : rawDataUrl);
+    };
+    img.onerror = () => resolve(rawDataUrl);
+    img.src = String(rawDataUrl);
+  });
+}
+
+async function uploadImageAsset(file, cloudAvailable) {
+  const dataUrl = await compressImageToDataUrl(file);
+
+  const res = await fetch('/api/upload-image', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fileName: file.name,
+      contentType: 'image/jpeg',
+      base64Data: dataUrl,
+    }),
+  }).catch(() => null);
+
+  if (res && res.ok) {
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
       const data = await res.json();
-      if (data?.url) return data.url;
+      if (data?.url) return { url: data.url };
     }
-  } catch {
-    // Fallback to inline dataUrl when running locally without Vercel Blob
   }
-  return dataUrl;
+
+  if (cloudAvailable) {
+    const statusText = res ? `HTTP ${res.status}` : 'network error';
+    return { error: `Photo upload to Vercel failed (${statusText}). Try a smaller photo.` };
+  }
+
+  return { url: dataUrl };
 }
 
 export default function CustomizerDrawer({
@@ -63,6 +100,8 @@ export default function CustomizerDrawer({
   onPublishLive,
   publishState,
   hasPendingLiveChanges,
+  cloudAvailable = false,
+  publishError = '',
   initialEditingListingId = null,
 }) {
   const [activeTab, setActiveTab] = useState('listings');
@@ -72,6 +111,7 @@ export default function CustomizerDrawer({
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [studioSearch, setStudioSearch] = useState('');
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const [leads, setLeads] = useState([]);
   const [loadingLeads, setLoadingLeads] = useState(false);
 
@@ -111,8 +151,11 @@ export default function CustomizerDrawer({
     if (!isOpen || activeTab !== 'contact') return;
     let active = true;
     setLoadingLeads(true);
-    fetch('/api/leads')
-      .then((r) => (r.ok ? r.json() : { leads: [] }))
+    fetch(`/api/leads?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => {
+        const ct = r.headers.get('content-type') || '';
+        return r.ok && ct.includes('application/json') ? r.json() : { leads: [] };
+      })
       .then((data) => {
         if (!active) return;
         const cloudLeads = Array.isArray(data.leads) ? data.leads : [];
@@ -140,13 +183,15 @@ export default function CustomizerDrawer({
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
     setUploadingPhotos(true);
+    setUploadError('');
     try {
       const urls = [];
       for (const file of files) {
-        const url = await uploadImageAsset(file);
-        if (url) urls.push(url);
+        const result = await uploadImageAsset(file, cloudAvailable);
+        if (result?.url) urls.push(result.url);
+        else if (result?.error) setUploadError(result.error);
       }
-      onUrls(urls);
+      if (urls.length > 0) onUrls(urls);
     } finally {
       setUploadingPhotos(false);
     }
@@ -401,9 +446,9 @@ export default function CustomizerDrawer({
               )}
               <span>
                 {publishState === 'publishing'
-                  ? 'Publishing Live...'
+                  ? 'Saving Live...'
                   : publishState === 'published' && !hasPendingLiveChanges
-                  ? 'Live for Everyone'
+                  ? 'Live on Vercel'
                   : hasPendingLiveChanges
                   ? 'Publish Changes Live'
                   : 'Sync & Publish Live'}
@@ -446,6 +491,28 @@ export default function CustomizerDrawer({
             );
           })}
         </div>
+
+        {!cloudAvailable && (
+          <div className="border-b bg-amber-50 px-5 py-2.5 text-xs text-amber-950 flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <strong>Local Preview Mode:</strong> Edits here stay only on this computer. To update the live Vercel website, edit on your Vercel Studio link.
+            </span>
+            <a
+              href="https://koala-properties.vercel.app/?studio=true"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-amber-900 px-3 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+            >
+              Open Live Vercel Studio
+            </a>
+          </div>
+        )}
+
+        {(publishError || uploadError) && (
+          <div className="border-b bg-red-50 px-5 py-2.5 text-xs text-red-900">
+            {publishError || uploadError}
+          </div>
+        )}
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">

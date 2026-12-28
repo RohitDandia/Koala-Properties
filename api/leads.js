@@ -1,27 +1,30 @@
-import { list, put } from '@vercel/blob';
+import { get, put } from '@vercel/blob';
 
 const LEADS_PATH = 'koala/leads.json';
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+};
 
 async function readLeads() {
-  const { blobs } = await list({ prefix: LEADS_PATH, limit: 1 });
-  const match = blobs.find((b) => b.pathname === LEADS_PATH) || blobs[0];
-  if (!match) return [];
-  const res = await fetch(`${match.url}?t=${Date.now()}`, { cache: 'no-store' });
-  if (!res.ok) return [];
-  const data = await res.json();
+  const result = await get(LEADS_PATH, { access: 'public', useCache: false });
+  if (!result || result.statusCode !== 200 || !result.stream) return [];
+  const data = await new Response(result.stream).json();
   return Array.isArray(data) ? data : [];
 }
 
 export async function GET() {
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      return Response.json({ leads: [], cloudEnabled: false });
+      return Response.json({ leads: [], cloudEnabled: false }, { headers: NO_CACHE_HEADERS });
     }
     const leads = await readLeads();
-    return Response.json({ leads, cloudEnabled: true });
+    return Response.json({ leads, cloudEnabled: true }, { headers: NO_CACHE_HEADERS });
   } catch (error) {
     console.error('Failed to read leads:', error);
-    return Response.json({ leads: [], error: 'Failed to load leads' }, { status: 500 });
+    return Response.json(
+      { leads: [], error: 'Failed to load leads' },
+      { status: 500, headers: NO_CACHE_HEADERS }
+    );
   }
 }
 

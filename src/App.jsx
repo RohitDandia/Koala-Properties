@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { DEFAULT_SITE_CONFIG } from './config/siteConfig';
 import { applyThemeVariables } from './utils/themeUtils';
 import Navbar from './components/Navbar';
@@ -107,18 +107,30 @@ export default function App() {
 
   const [publishState, setPublishState] = useState('idle'); // 'idle' | 'publishing' | 'published'
   const [hasPendingLiveChanges, setHasPendingLiveChanges] = useState(false);
+  const [cloudAvailable, setCloudAvailable] = useState(false);
+  const [publishError, setPublishError] = useState('');
+  const latestConfigRef = useRef(config);
+  latestConfigRef.current = config;
 
   // Load live published config from Vercel Blob on startup
   useEffect(() => {
     let active = true;
-    fetch('/api/site-config')
-      .then((res) => (res.ok ? res.json() : null))
+    fetch(`/api/site-config?t=${Date.now()}`, { cache: 'no-store' })
+      .then(async (res) => {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) return null;
+        return res.json();
+      })
       .then((data) => {
-        if (!active || !data?.config) return;
+        if (!active || !data) return;
+        setCloudAvailable(Boolean(data.cloudEnabled));
+        if (!data.config) return;
         const merged = mergeConfig(data.config);
         setConfig(merged);
+        latestConfigRef.current = merged;
         setPublishState('published');
         setHasPendingLiveChanges(false);
+        setPublishError('');
         const hash = window.location.hash;
         if (hash.startsWith('#residence=')) {
           const id = hash.replace('#residence=', '');
@@ -127,7 +139,7 @@ export default function App() {
         }
       })
       .catch(() => {
-        // Running locally without /api/site-config
+        if (active) setCloudAvailable(false);
       });
     return () => {
       active = false;
@@ -164,28 +176,58 @@ export default function App() {
   }, [savedIds]);
 
   const handleUpdateConfig = (nextConfig) => {
+    latestConfigRef.current = nextConfig;
     setConfig(nextConfig);
     setHasPendingLiveChanges(true);
+    setPublishError('');
   };
 
-  const handlePublishLive = async () => {
+  const handlePublishLive = useCallback(async () => {
     setPublishState('publishing');
+    setPublishError('');
     try {
       const res = await fetch('/api/site-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ config }),
+        body: JSON.stringify({ config: latestConfigRef.current }),
       });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setCloudAvailable(false);
+        setPublishState('idle');
+        setPublishError(
+          'Local preview cannot publish to Vercel directly. Open https://koala-properties.vercel.app/?studio=true to publish changes live.'
+        );
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        setCloudAvailable(true);
         setPublishState('published');
         setHasPendingLiveChanges(false);
+        setPublishError('');
       } else {
         setPublishState('idle');
+        setPublishError(
+          res.status === 413
+            ? 'Changes are too large to upload in one request. Remove oversized uncompressed images and re-upload.'
+            : data?.error || `Failed to publish live (HTTP ${res.status}).`
+        );
       }
     } catch {
       setPublishState('idle');
+      setPublishError('Network error while saving to Vercel. Please check your connection and try again.');
     }
-  };
+  }, []);
+
+  // Automatically sync Studio changes to Vercel Blob after brief pause when running on Vercel
+  useEffect(() => {
+    if (!cloudAvailable || !hasPendingLiveChanges) return undefined;
+    const timer = setTimeout(() => {
+      handlePublishLive();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [config, cloudAvailable, hasPendingLiveChanges, handlePublishLive]);
 
   const cities = useMemo(
     () =>
@@ -401,6 +443,8 @@ export default function App() {
         onPublishLive={handlePublishLive}
         publishState={publishState}
         hasPendingLiveChanges={hasPendingLiveChanges}
+        cloudAvailable={cloudAvailable}
+        publishError={publishError}
         initialEditingListingId={editingListingId}
       />
     </div>
