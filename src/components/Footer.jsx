@@ -1,8 +1,17 @@
 import React from 'react';
 import BrandLogo from './BrandLogo';
 
-export default function Footer({ config, studioUnlocked, onOpenCustomizer, onSelectLocality }) {
-  const localities = ['Civil Lines', 'C-Scheme', 'Vaishali Nagar', 'Amer Foothills', 'Bapu Nagar', 'Jawahar Circle'];
+export default function Footer({
+  config,
+  localities: propLocalities,
+  studioUnlocked,
+  onOpenCustomizer,
+  onSelectLocality,
+}) {
+  const localities =
+    propLocalities && propLocalities.length > 0
+      ? propLocalities
+      : ['Civil Lines', 'Main Vaishali Nagar', 'Malviya Nagar', 'C-Scheme', 'Jagatpura', 'Bapu Nagar', 'Amer Foothills'];
 
   return (
     <footer

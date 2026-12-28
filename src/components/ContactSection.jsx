@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { submitLeadInquiry } from '../utils/formService';
 
-export default function ContactSection({ contact, brand, formIntegration }) {
+export default function ContactSection({ contact, brand, formIntegration, localities }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitResult, setSubmitResult] = useState(null);
@@ -269,13 +269,22 @@ export default function ContactSection({ contact, brand, formIntegration }) {
                         color: 'var(--text-main)',
                       }}
                     >
-                      <option>Civil Lines</option>
-                      <option>C-Scheme</option>
-                      <option>Jagatpura</option>
-                      <option>Vaishali Nagar</option>
-                      <option>Bapu Nagar</option>
-                      <option>Jawahar Circle</option>
-                      <option>Amer Foothills</option>
+                      {(localities && localities.length > 0
+                        ? localities
+                        : [
+                            'Civil Lines',
+                            'Main Vaishali Nagar',
+                            'Malviya Nagar',
+                            'C-Scheme',
+                            'Jagatpura',
+                            'Bapu Nagar',
+                            'Amer Foothills',
+                          ]
+                      ).map((loc) => (
+                        <option key={loc} value={loc}>
+                          {loc}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>

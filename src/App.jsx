@@ -12,7 +12,7 @@ import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
 
-const STORAGE_KEY = 'koala_properties_jaipur_v5';
+const STORAGE_KEY = 'koala_properties_jaipur_v6';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
 
 export default function App() {
@@ -40,6 +40,9 @@ export default function App() {
           : DEFAULT_SITE_CONFIG.enclaves,
         about: { ...DEFAULT_SITE_CONFIG.about, ...parsed.about },
         contact: { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact },
+        localities: Array.isArray(parsed.localities)
+          ? parsed.localities
+          : DEFAULT_SITE_CONFIG.localities,
         listings: Array.isArray(parsed.listings)
           ? parsed.listings
           : DEFAULT_SITE_CONFIG.listings,
@@ -116,8 +119,14 @@ export default function App() {
   }, [savedIds]);
 
   const cities = useMemo(
-    () => Array.from(new Set(config.listings.map((l) => l.city).filter(Boolean))),
-    [config.listings]
+    () =>
+      Array.from(
+        new Set([
+          ...(config.localities || []).filter(Boolean),
+          ...config.listings.map((l) => l.city).filter(Boolean),
+        ])
+      ),
+    [config.localities, config.listings]
   );
 
   const categories = useMemo(
@@ -251,11 +260,13 @@ export default function App() {
           contact={config.contact}
           brand={config.brand}
           formIntegration={config.formIntegration}
+          localities={cities}
         />
       </main>
 
       <Footer
         config={config}
+        localities={cities}
         studioUnlocked={studioUnlocked}
         onOpenCustomizer={() => setCustomizerOpen(true)}
         onSelectLocality={handleSelectLocality}

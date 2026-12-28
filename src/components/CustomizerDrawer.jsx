@@ -24,10 +24,20 @@ export default function CustomizerDrawer({
   onResetConfig,
 }) {
   const [activeTab, setActiveTab] = useState('theme');
+  const [newLocationInput, setNewLocationInput] = useState('');
+  const [showLocationsEditor, setShowLocationsEditor] = useState(false);
+
+  const locationOptions = Array.from(
+    new Set([
+      ...(config.localities || []).filter(Boolean),
+      ...config.listings.map((l) => l.city).filter(Boolean),
+    ])
+  );
+
   const [newListing, setNewListing] = useState({
     title: '',
     location: '',
-    city: 'Civil Lines',
+    city: locationOptions[0] || 'Civil Lines',
     category: 'Villa',
     status: 'New Release',
     priceCr: '6.50',
@@ -133,6 +143,51 @@ export default function CustomizerDrawer({
       ...config,
       listings: config.listings.filter((item) => item.id !== id),
     });
+  };
+
+  const handleAddLocality = () => {
+    const trimmed = newLocationInput.trim();
+    if (!trimmed) return;
+    const current = config.localities || locationOptions;
+    if (!current.includes(trimmed)) {
+      onUpdateConfig({
+        ...config,
+        localities: [...current, trimmed],
+      });
+    }
+    setNewListing((prev) => ({ ...prev, city: trimmed }));
+    setNewLocationInput('');
+  };
+
+  const handleRenameLocality = (index, nextName) => {
+    const current = [...(config.localities || locationOptions)];
+    const prevName = current[index];
+    current[index] = nextName;
+    const updatedListings = config.listings.map((item) =>
+      item.city === prevName ? { ...item, city: nextName } : item
+    );
+    onUpdateConfig({
+      ...config,
+      localities: current,
+      listings: updatedListings,
+    });
+    if (newListing.city === prevName) {
+      setNewListing((prev) => ({ ...prev, city: nextName }));
+    }
+  };
+
+  const handleDeleteLocality = (index) => {
+    const current = [...(config.localities || locationOptions)];
+    if (current.length <= 1) return;
+    const removed = current[index];
+    const nextLocalities = current.filter((_, i) => i !== index);
+    onUpdateConfig({
+      ...config,
+      localities: nextLocalities,
+    });
+    if (newListing.city === removed) {
+      setNewListing((prev) => ({ ...prev, city: nextLocalities[0] || '' }));
+    }
   };
 
   const handleExportJson = () => {
@@ -561,15 +616,86 @@ export default function CustomizerDrawer({
                     className="rounded-lg px-3 py-2 text-xs outline-none"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
-                  <input
-                    type="text"
+                  <select
                     value={newListing.city}
                     onChange={(e) => setNewListing({ ...newListing, city: e.target.value })}
-                    placeholder="Locality (e.g. C-Scheme)"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
+                    className="rounded-lg px-3 py-2 text-xs outline-none cursor-pointer"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  />
+                    aria-label="Select location"
+                  >
+                    {locationOptions.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+                <div className="flex items-center justify-between text-[11px]">
+                  <span style={{ color: 'var(--text-muted)' }}>Need to add or edit locations?</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowLocationsEditor((prev) => !prev)}
+                    className="font-semibold underline cursor-pointer"
+                    style={{ color: 'var(--brand-accent)' }}
+                  >
+                    {showLocationsEditor ? 'Hide Location Editor' : 'Edit Dropdown Locations'}
+                  </button>
+                </div>
+                {showLocationsEditor && (
+                  <div
+                    className="rounded-lg p-3 space-y-2"
+                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                  >
+                    <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                      Location Dropdown Options
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="text"
+                        value={newLocationInput}
+                        onChange={(e) => setNewLocationInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            handleAddLocality();
+                          }
+                        }}
+                        placeholder="Add location (e.g. Mansarovar)"
+                        className="flex-1 rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                        style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddLocality}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        style={{ backgroundColor: 'var(--brand-primary)' }}
+                      >
+                        Add
+                      </button>
+                    </div>
+                    <div className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                      {(config.localities || locationOptions).map((loc, idx) => (
+                        <div key={idx} className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={loc}
+                            onChange={(e) => handleRenameLocality(idx, e.target.value)}
+                            className="flex-1 rounded-md px-2.5 py-1 text-xs outline-none"
+                            style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLocality(idx)}
+                            className="p-1 text-red-500/80 hover:text-red-600 cursor-pointer"
+                            title="Remove location"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <select
                     value={newListing.category}
@@ -694,13 +820,19 @@ export default function CustomizerDrawer({
                       </button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-xs">
-                      <input
-                        type="text"
-                        value={item.location}
-                        onChange={(e) => handleUpdateListingField(item.id, 'location', e.target.value)}
-                        className="rounded-lg px-2.5 py-1.5 outline-none"
+                      <select
+                        value={item.city}
+                        onChange={(e) => handleUpdateListingField(item.id, 'city', e.target.value)}
+                        className="rounded-lg px-2.5 py-1.5 outline-none cursor-pointer"
                         style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                      />
+                        aria-label="Residence location"
+                      >
+                        {locationOptions.map((loc) => (
+                          <option key={loc} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </select>
                       <input
                         type="number"
                         step="0.05"
@@ -710,6 +842,14 @@ export default function CustomizerDrawer({
                         style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                       />
                     </div>
+                    <input
+                      type="text"
+                      value={item.location}
+                      onChange={(e) => handleUpdateListingField(item.id, 'location', e.target.value)}
+                      placeholder="Full address line"
+                      className="w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
                   </div>
                 ))}
               </div>

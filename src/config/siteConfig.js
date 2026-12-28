@@ -133,7 +133,7 @@ export const DEFAULT_SITE_CONFIG = {
       image: '/images/jaipur-c-scheme.jpg',
     },
     {
-      name: 'Vaishali Nagar',
+      name: 'Main Vaishali Nagar',
       subtitle: 'Modern Sandstone Villas',
       guideRange: '₹3 Cr – ₹7 Cr',
       image: '/images/jaipur-vaishali.jpg',
@@ -177,6 +177,15 @@ export const DEFAULT_SITE_CONFIG = {
     hours: 'Mon – Sun · 10:00 AM – 7:30 PM IST',
     instagram: '@koalaproperties.jaipur',
   },
+  localities: [
+    'Civil Lines',
+    'Main Vaishali Nagar',
+    'Malviya Nagar',
+    'C-Scheme',
+    'Jagatpura',
+    'Bapu Nagar',
+    'Amer Foothills',
+  ],
   listings: [
     {
       id: 'kp-jpr-01',
@@ -262,8 +271,8 @@ export const DEFAULT_SITE_CONFIG = {
     {
       id: 'kp-jpr-04',
       title: 'Chitrakoot Sandstone Duplex Villa',
-      location: 'Vaishali Nagar, Jaipur',
-      city: 'Vaishali Nagar',
+      location: 'Main Vaishali Nagar, Jaipur',
+      city: 'Main Vaishali Nagar',
       category: 'Villa',
       status: 'New Release',
       priceCr: 4.35,
@@ -290,7 +299,7 @@ export const DEFAULT_SITE_CONFIG = {
       id: 'kp-jpr-05',
       title: 'The Canopy Sky Residence',
       location: 'Jawahar Circle, Malviya Nagar, Jaipur',
-      city: 'Jawahar Circle',
+      city: 'Malviya Nagar',
       category: 'Apartments/Flats',
       status: 'Featured',
       priceCr: 2.85,
