@@ -7,19 +7,39 @@ import {
   CheckCircle2,
   MessageCircle,
   Loader2,
+  Home,
+  Building2,
 } from 'lucide-react';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function ContactSection({ contact, brand, formIntegration, localities }) {
+  const [inquiryMode, setInquiryMode] = useState('buy'); // 'buy' | 'sell'
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitResult, setSubmitResult] = useState(null);
+
+  const defaultLocs =
+    localities && localities.length > 0
+      ? localities
+      : [
+          'Civil Lines',
+          'Main Vaishali Nagar',
+          'Malviya Nagar',
+          'C-Scheme',
+          'Jagatpura',
+          'Bapu Nagar',
+          'Amer Foothills',
+        ];
+
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    city: 'Civil Lines',
+    city: defaultLocs[0] || 'Civil Lines',
     budget: '₹3 Cr – ₹6 Cr',
+    propertyType: 'Villa',
+    bhkAndArea: '',
+    expectedPrice: '',
     message: '',
   });
 
@@ -28,18 +48,35 @@ export default function ContactSection({ contact, brand, formIntegration, locali
     setSubmitting(true);
     setSubmitError('');
     try {
+      const payload =
+        inquiryMode === 'sell'
+          ? {
+              leadType: 'Seller / List Property',
+              subject: `Sell Property Listing: ${form.propertyType} in ${form.city}`,
+              name: form.name,
+              email: form.email,
+              phone: form.phone,
+              locality: form.city,
+              propertyType: form.propertyType,
+              bhkAndArea: form.bhkAndArea,
+              expectedPrice: form.expectedPrice,
+              message: form.message || 'Looking to list my Jaipur property with Koala Properties.',
+            }
+          : {
+              leadType: 'Buyer Consultation',
+              subject: `Private Consultation: ${form.city} (${form.budget})`,
+              name: form.name,
+              email: form.email,
+              phone: form.phone,
+              locality: form.city,
+              budget: form.budget,
+              message: form.message || 'Interested in curated Jaipur residences.',
+            };
+
       const result = await submitLeadInquiry({
         formConfig: formIntegration,
         contact,
-        payload: {
-          subject: `Private Consultation: ${form.city} (${form.budget})`,
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
-          locality: form.city,
-          budget: form.budget,
-          message: form.message || 'Interested in curated Jaipur residences.',
-        },
+        payload,
       });
       setSubmitResult(result);
     } catch (err) {
@@ -50,7 +87,9 @@ export default function ContactSection({ contact, brand, formIntegration, locali
   };
 
   const whatsappText = encodeURIComponent(
-    `Hello ${brand.name}, I would like to inquire about Jaipur residential properties in ${form.city} (${form.budget}).`
+    inquiryMode === 'sell'
+      ? `Hello ${brand.name}, I would like to list/sell my ${form.propertyType} in ${form.city}, Jaipur.`
+      : `Hello ${brand.name}, I would like to inquire about Jaipur residential properties in ${form.city} (${form.budget}).`
   );
 
   return (
@@ -73,7 +112,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
               Begin Your Jaipur Residence Search
             </h2>
             <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Speak directly with our senior Jaipur residential advisors for off-market listings, villa tours, or discreet property representation.
+              Speak directly with our senior Jaipur residential advisors to acquire a home or discreetly list your Villa, Kothi, or Apartment/Flat.
             </p>
           </div>
 
@@ -141,6 +180,41 @@ export default function ContactSection({ contact, brand, formIntegration, locali
 
         <div className="lg:col-span-7">
           <div className="card-surface p-6 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setInquiryMode('buy');
+                  setSubmitResult(null);
+                }}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
+                style={{
+                  backgroundColor: inquiryMode === 'buy' ? 'var(--brand-primary)' : 'var(--surface-bg)',
+                  color: inquiryMode === 'buy' ? '#FFFFFF' : 'var(--text-main)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <Home className="h-3.5 w-3.5" style={{ color: inquiryMode === 'buy' ? 'var(--brand-accent)' : 'inherit' }} />
+                I&apos;m Looking to Buy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setInquiryMode('sell');
+                  setSubmitResult(null);
+                }}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
+                style={{
+                  backgroundColor: inquiryMode === 'sell' ? 'var(--brand-primary)' : 'var(--surface-bg)',
+                  color: inquiryMode === 'sell' ? '#FFFFFF' : 'var(--text-main)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <Building2 className="h-3.5 w-3.5" style={{ color: inquiryMode === 'sell' ? 'var(--brand-accent)' : 'inherit' }} />
+                List / Sell My Property
+              </button>
+            </div>
+
             {submitResult ? (
               <div className="py-10 text-center space-y-4">
                 <CheckCircle2
@@ -148,12 +222,12 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                   style={{ color: 'var(--brand-accent)' }}
                 />
                 <h3 className="font-display text-3xl font-semibold" style={{ color: 'var(--text-main)' }}>
-                  {submitResult.delivered ? 'Inquiry Sent Successfully' : 'Consultation Brief Ready'}
+                  {submitResult.delivered ? 'Request Received' : 'Brief Ready to Send'}
                 </h3>
                 <p className="mx-auto max-w-md text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   {submitResult.delivered
-                    ? `Thank you, ${form.name || 'valued guest'}. A ${brand.name} Jaipur advisor will reach out within 2 business hours with curated options in ${form.city}.`
-                    : `Your consultation brief for ${form.city} (${form.budget}) is ready. Send it immediately via WhatsApp or your email app:`}
+                    ? `Thank you, ${form.name || 'valued guest'}. Your ${inquiryMode === 'sell' ? 'property listing request' : 'consultation inquiry'} in ${form.city} has been saved for our Jaipur team.`
+                    : `Your ${inquiryMode === 'sell' ? 'property listing brief' : 'consultation brief'} for ${form.city} is ready. Send it immediately via WhatsApp or your email app:`}
                 </p>
 
                 {!submitResult.delivered && (
@@ -196,7 +270,9 @@ export default function ContactSection({ contact, brand, formIntegration, locali
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <h3 className="font-display text-2xl font-semibold" style={{ color: 'var(--text-main)' }}>
-                  Request a Private Consultation
+                  {inquiryMode === 'sell'
+                    ? 'List Your Jaipur Property With Us'
+                    : 'Request a Private Consultation'}
                 </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
@@ -237,87 +313,181 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                      Email <span className="font-normal normal-case opacity-75">(Optional)</span>
-                    </label>
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="name@domain.com"
-                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
-                      style={{
-                        backgroundColor: 'var(--surface-bg)',
-                        border: '1px solid var(--border-subtle)',
-                        color: 'var(--text-main)',
-                      }}
-                    />
+                {inquiryMode === 'sell' ? (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          Property Type
+                        </label>
+                        <select
+                          value={form.propertyType}
+                          onChange={(e) => setForm({ ...form, propertyType: e.target.value })}
+                          className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--surface-bg)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          <option>Apartments/Flats</option>
+                          <option>Villa</option>
+                          <option>Kothi</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          Jaipur Locality
+                        </label>
+                        <select
+                          value={form.city}
+                          onChange={(e) => setForm({ ...form, city: e.target.value })}
+                          className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
+                          style={{
+                            backgroundColor: 'var(--surface-bg)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        >
+                          {defaultLocs.map((loc) => (
+                            <option key={loc} value={loc}>
+                              {loc}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          Expected Price
+                        </label>
+                        <input
+                          type="text"
+                          value={form.expectedPrice}
+                          onChange={(e) => setForm({ ...form, expectedPrice: e.target.value })}
+                          placeholder="e.g. ₹4.50 Cr / ₹85 L"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
+                          style={{
+                            backgroundColor: 'var(--surface-bg)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          BHK &amp; Area (sq.ft. / Gaj)
+                        </label>
+                        <input
+                          type="text"
+                          value={form.bhkAndArea}
+                          onChange={(e) => setForm({ ...form, bhkAndArea: e.target.value })}
+                          placeholder="e.g. 4 BHK · 3,800 sq.ft. · 300 Gaj"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
+                          style={{
+                            backgroundColor: 'var(--surface-bg)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                          Email <span className="font-normal normal-case opacity-75">(Optional)</span>
+                        </label>
+                        <input
+                          type="email"
+                          value={form.email}
+                          onChange={(e) => setForm({ ...form, email: e.target.value })}
+                          placeholder="name@domain.com"
+                          className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
+                          style={{
+                            backgroundColor: 'var(--surface-bg)',
+                            border: '1px solid var(--border-subtle)',
+                            color: 'var(--text-main)',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Email <span className="font-normal normal-case opacity-75">(Optional)</span>
+                      </label>
+                      <input
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        placeholder="name@domain.com"
+                        className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
+                        style={{
+                          backgroundColor: 'var(--surface-bg)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-main)',
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Jaipur Locality
+                      </label>
+                      <select
+                        value={form.city}
+                        onChange={(e) => setForm({ ...form, city: e.target.value })}
+                        className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--surface-bg)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-main)',
+                        }}
+                      >
+                        {defaultLocs.map((loc) => (
+                          <option key={loc} value={loc}>
+                            {loc}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                        Budget Range
+                      </label>
+                      <select
+                        value={form.budget}
+                        onChange={(e) => setForm({ ...form, budget: e.target.value })}
+                        className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--surface-bg)',
+                          border: '1px solid var(--border-subtle)',
+                          color: 'var(--text-main)',
+                        }}
+                      >
+                        <option>₹75 L – ₹2 Cr</option>
+                        <option>₹2 Cr – ₹5 Cr</option>
+                        <option>₹5 Cr – ₹10 Cr</option>
+                        <option>₹10 Cr+</option>
+                      </select>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                      Jaipur Locality
-                    </label>
-                    <select
-                      value={form.city}
-                      onChange={(e) => setForm({ ...form, city: e.target.value })}
-                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--surface-bg)',
-                        border: '1px solid var(--border-subtle)',
-                        color: 'var(--text-main)',
-                      }}
-                    >
-                      {(localities && localities.length > 0
-                        ? localities
-                        : [
-                            'Civil Lines',
-                            'Main Vaishali Nagar',
-                            'Malviya Nagar',
-                            'C-Scheme',
-                            'Jagatpura',
-                            'Bapu Nagar',
-                            'Amer Foothills',
-                          ]
-                      ).map((loc) => (
-                        <option key={loc} value={loc}>
-                          {loc}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                      Budget Range
-                    </label>
-                    <select
-                      value={form.budget}
-                      onChange={(e) => setForm({ ...form, budget: e.target.value })}
-                      className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--surface-bg)',
-                        border: '1px solid var(--border-subtle)',
-                        color: 'var(--text-main)',
-                      }}
-                    >
-                      <option>₹1.5 Cr – ₹3 Cr</option>
-                      <option>₹3 Cr – ₹6 Cr</option>
-                      <option>₹6 Cr – ₹10 Cr</option>
-                      <option>₹10 Cr+</option>
-                    </select>
-                  </div>
-                </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                    Preferences &amp; Timeline
+                    {inquiryMode === 'sell' ? 'Property Highlights & Address' : 'Preferences & Timeline'}
                   </label>
                   <textarea
                     rows={4}
                     value={form.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    placeholder="Share preferred Jaipur localities, BHK (e.g. 3-4 BHK, 5 BHK), apartments/flats, villa, or kothi preference, or a residence you'd like to list..."
+                    placeholder={
+                      inquiryMode === 'sell'
+                        ? 'Share sector/lane details, JDA patta status, facing, or preferred visit timing...'
+                        : 'Share preferred Jaipur localities, BHK (e.g. 3-4 BHK, 5 BHK), apartments/flats, villa, or kothi preference...'
+                    }
                     className="w-full rounded-xl px-4 py-2.5 text-sm outline-none"
                     style={{
                       backgroundColor: 'var(--surface-bg)',
@@ -342,7 +512,11 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                   ) : (
                     <Send className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
                   )}
-                  {submitting ? 'Sending Inquiry...' : 'Send Private Inquiry'}
+                  {submitting
+                    ? 'Sending...'
+                    : inquiryMode === 'sell'
+                    ? 'Submit Property for Listing'
+                    : 'Send Private Inquiry'}
                 </button>
               </form>
             )}

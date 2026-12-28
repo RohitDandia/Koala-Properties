@@ -18,6 +18,7 @@ function getGreetingDetails(date) {
 export default function Hero({ config, cities, categories, onQuickSearch }) {
   const [city, setCity] = useState('All');
   const [category, setCategory] = useState('All');
+  const [budget, setBudget] = useState('all');
   const [query, setQuery] = useState('');
   const [now, setNow] = useState(() => new Date());
 
@@ -35,7 +36,7 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onQuickSearch({ city, category, query });
+    onQuickSearch({ city, category, budget, query });
     const el = document.getElementById('residences');
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
@@ -157,14 +158,14 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
                 border: '1px solid var(--border-subtle)',
               }}
             >
-              <div className="grid gap-2.5 sm:grid-cols-12">
-                <div className="sm:col-span-4 flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'var(--surface-bg)' }}>
+              <div className="grid gap-2 sm:grid-cols-12">
+                <div className="sm:col-span-3 flex items-center gap-2 rounded-xl px-3 py-2.5" style={{ backgroundColor: 'var(--surface-bg)' }}>
                   <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-accent)' }} />
                   <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search C-Scheme, villa..."
+                    placeholder="Search area, villa..."
                     className="w-full bg-transparent text-sm outline-none placeholder:opacity-60"
                     style={{ color: 'var(--text-main)' }}
                   />
@@ -187,7 +188,7 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
                   </select>
                 </div>
 
-                <div className="sm:col-span-3 flex items-center rounded-xl px-3 py-2.5" style={{ backgroundColor: 'var(--surface-bg)' }}>
+                <div className="sm:col-span-2 flex items-center rounded-xl px-3 py-2.5" style={{ backgroundColor: 'var(--surface-bg)' }}>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -200,6 +201,20 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
                         {cat}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div className="sm:col-span-2 flex items-center rounded-xl px-3 py-2.5" style={{ backgroundColor: 'var(--surface-bg)' }}>
+                  <select
+                    value={budget}
+                    onChange={(e) => setBudget(e.target.value)}
+                    className="w-full bg-transparent text-sm outline-none cursor-pointer"
+                    style={{ color: 'var(--text-main)' }}
+                  >
+                    <option value="all">Budget</option>
+                    <option value="under-5">Under ₹5 Cr</option>
+                    <option value="5-10">₹5–10 Cr</option>
+                    <option value="10-plus">₹10 Cr+</option>
                   </select>
                 </div>
 

@@ -12,8 +12,47 @@ import {
   Download,
   Upload,
   MailCheck,
+  ArrowUp,
+  ArrowDown,
+  Search,
+  LayoutGrid,
+  CloudUpload,
+  Check,
+  Loader2,
+  Star,
+  MessageCircle,
+  PhoneCall,
 } from 'lucide-react';
-import { formatCrPrice } from '../utils/themeUtils';
+import { formatPropertyPrice, toPriceCr, getListingImages } from '../utils/themeUtils';
+import { getLocalLeads } from '../utils/formService';
+
+async function uploadImageAsset(file) {
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target?.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  try {
+    const res = await fetch('/api/upload-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fileName: file.name,
+        contentType: file.type,
+        base64Data: dataUrl,
+      }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.url) return data.url;
+    }
+  } catch {
+    // Fallback to inline dataUrl when running locally without Vercel Blob
+  }
+  return dataUrl;
+}
 
 export default function CustomizerDrawer({
   isOpen,
@@ -21,19 +60,20 @@ export default function CustomizerDrawer({
   config,
   onUpdateConfig,
   onResetConfig,
+  onPublishLive,
+  publishState,
+  hasPendingLiveChanges,
   initialEditingListingId = null,
 }) {
   const [activeTab, setActiveTab] = useState('listings');
   const [newLocationInput, setNewLocationInput] = useState('');
   const [showLocationsEditor, setShowLocationsEditor] = useState(false);
   const [editingListingId, setEditingListingId] = useState(null);
-
-  useEffect(() => {
-    if (isOpen && initialEditingListingId) {
-      setActiveTab('listings');
-      setEditingListingId(initialEditingListingId);
-    }
-  }, [isOpen, initialEditingListingId]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [studioSearch, setStudioSearch] = useState('');
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [leads, setLeads] = useState([]);
+  const [loadingLeads, setLoadingLeads] = useState(false);
 
   const locationOptions = Array.from(
     new Set([
@@ -48,31 +88,85 @@ export default function CustomizerDrawer({
     city: locationOptions[0] || 'Civil Lines',
     category: 'Villa',
     status: 'New Release',
-    priceCr: '6.50',
+    priceValue: '6.50',
+    priceUnit: 'Cr',
     bhk: '',
-    sqft: 4200,
+    sqft: '4200',
+    plotGaj: '',
+    reraId: '',
+    mapUrl: '',
     isSold: false,
-    image: '/images/jaipur-vaishali.jpg',
+    images: [],
     description: '',
   });
 
+  useEffect(() => {
+    if (isOpen && initialEditingListingId) {
+      setActiveTab('listings');
+      setEditingListingId(initialEditingListingId);
+    }
+  }, [isOpen, initialEditingListingId]);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'contact') return;
+    let active = true;
+    setLoadingLeads(true);
+    fetch('/api/leads')
+      .then((r) => (r.ok ? r.json() : { leads: [] }))
+      .then((data) => {
+        if (!active) return;
+        const cloudLeads = Array.isArray(data.leads) ? data.leads : [];
+        const localLeads = getLocalLeads();
+        const merged = [...cloudLeads];
+        localLeads.forEach((loc) => {
+          if (!merged.some((c) => c.id === loc.id)) merged.push(loc);
+        });
+        setLeads(merged);
+      })
+      .catch(() => {
+        if (active) setLeads(getLocalLeads());
+      })
+      .finally(() => {
+        if (active) setLoadingLeads(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, activeTab]);
+
   if (!isOpen) return null;
 
-  const handleImageUpload = (file, onResult) => {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      if (typeof e.target?.result === 'string') {
-        onResult(e.target.result);
+  const handleMultiPhotoUpload = async (fileList, onUrls) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    setUploadingPhotos(true);
+    try {
+      const urls = [];
+      for (const file of files) {
+        const url = await uploadImageAsset(file);
+        if (url) urls.push(url);
       }
-    };
-    reader.readAsDataURL(file);
+      onUrls(urls);
+    } finally {
+      setUploadingPhotos(false);
+    }
   };
 
   const handleAddListing = (e) => {
     e.preventDefault();
     if (!newListing.title.trim()) return;
-    const priceNum = parseFloat(newListing.priceCr) || 5;
+    const priceCr = toPriceCr({
+      priceValue: newListing.priceValue,
+      priceUnit: newListing.priceUnit,
+    });
+    const priceDisplay = formatPropertyPrice({
+      priceValue: newListing.priceValue,
+      priceUnit: newListing.priceUnit,
+      priceCr,
+    });
+    const gallery =
+      newListing.images.length > 0 ? newListing.images : ['/images/jaipur-vaishali.jpg'];
+
     const created = {
       id: `kp-custom-${Date.now()}`,
       title: newListing.title.trim(),
@@ -80,16 +174,23 @@ export default function CustomizerDrawer({
       city: newListing.city,
       category: newListing.category,
       status: newListing.status || 'New Release',
-      priceCr: priceNum,
-      priceDisplay: formatCrPrice(priceNum),
+      priceCr,
+      priceValue: newListing.priceUnit === 'POR' ? 0 : parseFloat(newListing.priceValue) || 0,
+      priceUnit: newListing.priceUnit,
+      priceDisplay,
       bhk: newListing.bhk.trim() || '3-4 BHK',
       sqft: Number(newListing.sqft) || 3000,
-      image: newListing.image || '/images/jaipur-vaishali.jpg',
+      plotGaj: newListing.plotGaj.trim(),
+      reraId: newListing.reraId.trim() || 'JDA / RERA Verified',
+      mapUrl: newListing.mapUrl.trim(),
+      image: gallery[0],
+      images: gallery,
       highlights: ['Private Viewing Available', 'JDA Patta & RERA Verified'],
       description:
         newListing.description.trim() ||
         'Bespoke Jaipur residential offering represented exclusively by Koala Properties.',
       facing: 'East Facing',
+      yearBuilt: '2026',
       featured: true,
       isSold: Boolean(newListing.isSold),
     };
@@ -102,6 +203,10 @@ export default function CustomizerDrawer({
       title: '',
       location: '',
       bhk: '',
+      plotGaj: '',
+      reraId: '',
+      mapUrl: '',
+      images: [],
       description: '',
     });
   };
@@ -110,14 +215,33 @@ export default function CustomizerDrawer({
     const updated = config.listings.map((item) => {
       if (item.id !== id) return item;
       const next = { ...item, [field]: value };
-      if (field === 'priceCr') {
-        const num = parseFloat(value);
-        next.priceCr = Number.isNaN(num) ? 0 : num;
-        next.priceDisplay = formatCrPrice(next.priceCr);
+      if (field === 'priceValue' || field === 'priceUnit') {
+        const unit = next.priceUnit || 'Cr';
+        const val = next.priceValue ?? next.priceCr ?? 0;
+        next.priceCr = toPriceCr({ priceValue: val, priceUnit: unit });
+        next.priceDisplay = formatPropertyPrice({
+          priceValue: val,
+          priceUnit: unit,
+          priceCr: next.priceCr,
+        });
+      }
+      if (field === 'images' && Array.isArray(value) && value.length > 0) {
+        next.image = value[0];
       }
       return next;
     });
     onUpdateConfig({ ...config, listings: updated });
+  };
+
+  const handleMoveListing = (id, direction) => {
+    const idx = config.listings.findIndex((l) => l.id === id);
+    if (idx < 0) return;
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= config.listings.length) return;
+    const copy = [...config.listings];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(targetIdx, 0, moved);
+    onUpdateConfig({ ...config, listings: copy });
   };
 
   const handleDeleteListing = (id) => {
@@ -125,6 +249,8 @@ export default function CustomizerDrawer({
       ...config,
       listings: config.listings.filter((item) => item.id !== id),
     });
+    setConfirmDeleteId(null);
+    if (editingListingId === id) setEditingListingId(null);
   };
 
   const handleAddLocality = () => {
@@ -172,6 +298,19 @@ export default function CustomizerDrawer({
     }
   };
 
+  const handleDeleteLead = async (id) => {
+    setLeads((prev) => prev.filter((l) => l.id !== id));
+    try {
+      await fetch('/api/leads', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+    } catch {
+      // Ignore network errors
+    }
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(config, null, 2)], {
       type: 'application/json',
@@ -190,7 +329,7 @@ export default function CustomizerDrawer({
     reader.onload = (e) => {
       try {
         const parsed = JSON.parse(String(e.target?.result || '{}'));
-        if (parsed && parsed.brand && parsed.theme) {
+        if (parsed && parsed.brand && parsed.listings) {
           onUpdateConfig(parsed);
         }
       } catch {
@@ -200,8 +339,17 @@ export default function CustomizerDrawer({
     reader.readAsText(file);
   };
 
+  const filteredStudioListings = config.listings.filter((item) => {
+    const q = studioSearch.trim().toLowerCase();
+    if (!q) return true;
+    return `${item.title} ${item.city} ${item.location} ${item.category} ${item.bhk || ''}`
+      .toLowerCase()
+      .includes(q);
+  });
+
   const tabs = [
     { id: 'listings', label: 'Listings', icon: Building2 },
+    { id: 'sections', label: 'Sections', icon: LayoutGrid },
     { id: 'brand', label: 'Brand & Hero', icon: Type },
     { id: 'contact', label: 'Leads & Info', icon: Phone },
   ];
@@ -209,7 +357,7 @@ export default function CustomizerDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs" onClick={onClose}>
       <aside
-        className="flex h-full w-full sm:w-[75vw] md:w-[62vw] lg:w-[58vw] max-w-5xl flex-col shadow-2xl"
+        className="flex h-full w-full sm:w-[75vw] md:w-[64vw] lg:w-[60vw] max-w-5xl flex-col shadow-2xl"
         style={{
           backgroundColor: 'var(--surface-card)',
           color: 'var(--text-main)',
@@ -217,8 +365,9 @@ export default function CustomizerDrawer({
         }}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header with Publish Live button */}
         <div
-          className="flex items-center justify-between border-b px-5 py-4"
+          className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div>
@@ -229,18 +378,52 @@ export default function CustomizerDrawer({
               Site &amp; Listings Manager
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-2 hover:bg-black/5 cursor-pointer"
-            aria-label="Close customizer"
-          >
-            <X className="h-5 w-5" />
-          </button>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onPublishLive}
+              disabled={publishState === 'publishing'}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-60 cursor-pointer"
+              style={{
+                backgroundColor:
+                  publishState === 'published' && !hasPendingLiveChanges
+                    ? '#15803d'
+                    : 'var(--brand-primary)',
+              }}
+            >
+              {publishState === 'publishing' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : publishState === 'published' && !hasPendingLiveChanges ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <CloudUpload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+              )}
+              <span>
+                {publishState === 'publishing'
+                  ? 'Publishing Live...'
+                  : publishState === 'published' && !hasPendingLiveChanges
+                  ? 'Live for Everyone'
+                  : hasPendingLiveChanges
+                  ? 'Publish Changes Live'
+                  : 'Sync & Publish Live'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-2 hover:bg-black/5 cursor-pointer"
+              aria-label="Close customizer"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
+        {/* Tabs */}
         <div
-          className="grid grid-cols-3 border-b px-3 pt-2"
+          className="grid grid-cols-4 border-b px-3 pt-2"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           {tabs.map((tab) => {
@@ -264,178 +447,8 @@ export default function CustomizerDrawer({
           })}
         </div>
 
+        {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
-          {activeTab === 'brand' && (
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Brand Name
-                </label>
-                <input
-                  type="text"
-                  value={config.brand.name}
-                  onChange={(e) =>
-                    onUpdateConfig({
-                      ...config,
-                      brand: { ...config.brand, name: e.target.value },
-                    })
-                  }
-                  className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
-                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Tagline
-                </label>
-                <input
-                  type="text"
-                  value={config.brand.tagline}
-                  onChange={(e) =>
-                    onUpdateConfig({
-                      ...config,
-                      brand: { ...config.brand, tagline: e.target.value },
-                    })
-                  }
-                  className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
-                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Logo Frame Style
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'ivory-badge', label: 'Ivory Badge' },
-                    { id: 'blend', label: 'Seamless' },
-                    { id: 'circle', label: 'Medallion' },
-                  ].map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() =>
-                        onUpdateConfig({
-                          ...config,
-                          brand: { ...config.brand, logoStyle: opt.id },
-                        })
-                      }
-                      className="rounded-xl py-2 text-xs font-semibold cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--surface-bg)',
-                        border:
-                          config.brand.logoStyle === opt.id
-                            ? '1.5px solid var(--brand-accent)'
-                            : '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
-                  Replace Profile / Logo Image
-                </label>
-                <label
-                  className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px dashed var(--brand-accent)' }}
-                >
-                  <Upload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                  <span>Upload New Logo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) =>
-                      handleImageUpload(e.target.files?.[0], (url) =>
-                        onUpdateConfig({
-                          ...config,
-                          brand: { ...config.brand, logoUrl: url },
-                        })
-                      )
-                    }
-                  />
-                </label>
-              </div>
-
-              <div className="border-t pt-4 space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Hero Eyebrow
-                  </label>
-                  <input
-                    type="text"
-                    value={config.hero.eyebrow}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        hero: { ...config.hero, eyebrow: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
-                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Hero Headline
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={config.hero.headline}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        hero: { ...config.hero, headline: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
-                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Hero Subheadline
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={config.hero.subheadline}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        hero: { ...config.hero, subheadline: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
-                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                  />
-                </div>
-                <label
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
-                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                >
-                  <span>Auto Time-of-Day Greeting</span>
-                  <input
-                    type="checkbox"
-                    checked={config.hero.showGreeting !== false}
-                    onChange={(e) =>
-                      onUpdateConfig({
-                        ...config,
-                        hero: { ...config.hero, showGreeting: e.target.checked },
-                      })
-                    }
-                    className="h-4 w-4 accent-[var(--brand-accent)]"
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-
           {activeTab === 'listings' && (
             <div className="space-y-6">
               <form
@@ -446,49 +459,66 @@ export default function CustomizerDrawer({
                 <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
                   + Add New Residence
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={newListing.title}
-                  onChange={(e) => setNewListing({ ...newListing, title: e.target.value })}
-                  placeholder="Residence Title (e.g. Neem Grove Villa)"
-                  className="w-full rounded-lg px-3 py-2 text-xs outline-none"
-                  style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                />
-                <div className="grid grid-cols-2 gap-2">
+
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Residence Title
+                  </label>
                   <input
                     type="text"
-                    value={newListing.location}
-                    onChange={(e) => setNewListing({ ...newListing, location: e.target.value })}
-                    placeholder="Address / Sector"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
+                    required
+                    value={newListing.title}
+                    onChange={(e) => setNewListing({ ...newListing, title: e.target.value })}
+                    placeholder="e.g. Neem Grove Villa"
+                    className="w-full rounded-lg px-3 py-2 text-xs outline-none"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                   />
-                  <select
-                    value={newListing.city}
-                    onChange={(e) => setNewListing({ ...newListing, city: e.target.value })}
-                    className="rounded-lg px-3 py-2 text-xs outline-none cursor-pointer"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                    aria-label="Select location"
-                  >
-                    {locationOptions.map((loc) => (
-                      <option key={loc} value={loc}>
-                        {loc}
-                      </option>
-                    ))}
-                  </select>
                 </div>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span style={{ color: 'var(--text-muted)' }}>Need to add or edit locations?</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowLocationsEditor((prev) => !prev)}
-                    className="font-semibold underline cursor-pointer"
-                    style={{ color: 'var(--brand-accent)' }}
-                  >
-                    {showLocationsEditor ? 'Hide Location Editor' : 'Edit Dropdown Locations'}
-                  </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Full Address / Sector
+                    </label>
+                    <input
+                      type="text"
+                      value={newListing.location}
+                      onChange={(e) => setNewListing({ ...newListing, location: e.target.value })}
+                      placeholder="Sector / Lane, Jaipur"
+                      className="w-full rounded-lg px-3 py-2 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                        Locality
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowLocationsEditor((prev) => !prev)}
+                        className="text-[10px] font-semibold underline cursor-pointer"
+                        style={{ color: 'var(--brand-accent)' }}
+                      >
+                        {showLocationsEditor ? 'Hide Editor' : 'Edit Locations'}
+                      </button>
+                    </div>
+                    <select
+                      value={newListing.city}
+                      onChange={(e) => setNewListing({ ...newListing, city: e.target.value })}
+                      className="w-full rounded-lg px-3 py-2 text-xs outline-none cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      aria-label="Select location"
+                    >
+                      {locationOptions.map((loc) => (
+                        <option key={loc} value={loc}>
+                          {loc}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
+
                 {showLocationsEditor && (
                   <div
                     className="rounded-lg p-3 space-y-2"
@@ -544,76 +574,186 @@ export default function CustomizerDrawer({
                     </div>
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={newListing.category}
-                    onChange={(e) => setNewListing({ ...newListing, category: e.target.value })}
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option>Apartments/Flats</option>
-                    <option>Villa</option>
-                    <option>Kothi</option>
-                  </select>
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={newListing.priceCr}
-                    onChange={(e) => setNewListing({ ...newListing, priceCr: e.target.value })}
-                    placeholder="Price (Cr)"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  />
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Property Type
+                    </label>
+                    <select
+                      value={newListing.category}
+                      onChange={(e) => setNewListing({ ...newListing, category: e.target.value })}
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <option>Apartments/Flats</option>
+                      <option>Villa</option>
+                      <option>Kothi</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Price Value
+                    </label>
+                    <input
+                      type="number"
+                      step="0.05"
+                      disabled={newListing.priceUnit === 'POR'}
+                      value={newListing.priceUnit === 'POR' ? '' : newListing.priceValue}
+                      onChange={(e) => setNewListing({ ...newListing, priceValue: e.target.value })}
+                      placeholder={newListing.priceUnit === 'POR' ? 'On Request' : '6.50'}
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none disabled:opacity-50"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Price Unit
+                    </label>
+                    <select
+                      value={newListing.priceUnit}
+                      onChange={(e) => setNewListing({ ...newListing, priceUnit: e.target.value })}
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <option value="Cr">₹ Crores (Cr)</option>
+                      <option value="L">₹ Lakhs (L)</option>
+                      <option value="POR">Price on Request</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Availability
+                    </label>
+                    <select
+                      value={newListing.isSold ? 'sold' : 'available'}
+                      onChange={(e) => setNewListing({ ...newListing, isSold: e.target.value === 'sold' })}
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <option value="available">Available</option>
+                      <option value="sold">Sold</option>
+                    </select>
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={newListing.bhk}
-                    onChange={(e) => setNewListing({ ...newListing, bhk: e.target.value })}
-                    placeholder="BHK (e.g. 3-4 BHK, 5 BHK)"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  />
-                  <input
-                    type="number"
-                    value={newListing.sqft}
-                    onChange={(e) => setNewListing({ ...newListing, sqft: e.target.value })}
-                    placeholder="Area (sq.ft.)"
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  />
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      BHK
+                    </label>
+                    <input
+                      type="text"
+                      value={newListing.bhk}
+                      onChange={(e) => setNewListing({ ...newListing, bhk: e.target.value })}
+                      placeholder="3-4 BHK, 5 BHK"
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Built-Up (sq.ft.)
+                    </label>
+                    <input
+                      type="number"
+                      value={newListing.sqft}
+                      onChange={(e) => setNewListing({ ...newListing, sqft: e.target.value })}
+                      placeholder="4200"
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      Plot Size (Gaj)
+                    </label>
+                    <input
+                      type="text"
+                      value={newListing.plotGaj}
+                      onChange={(e) => setNewListing({ ...newListing, plotGaj: e.target.value })}
+                      placeholder="e.g. 350 Gaj"
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      RERA / JDA Ref
+                    </label>
+                    <input
+                      type="text"
+                      value={newListing.reraId}
+                      onChange={(e) => setNewListing({ ...newListing, reraId: e.target.value })}
+                      placeholder="RAJ/P/2026/..."
+                      className="w-full rounded-lg px-2.5 py-2 text-xs outline-none"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <select
-                    value={newListing.isSold ? 'sold' : 'available'}
-                    onChange={(e) => setNewListing({ ...newListing, isSold: e.target.value === 'sold' })}
-                    className="rounded-lg px-3 py-2 text-xs outline-none"
-                    style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <option value="available">Status: Available</option>
-                    <option value="sold">Status: Sold</option>
-                  </select>
+
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Photos (Select 1 or multiple)
+                  </label>
                   <label
-                    className="flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
+                    className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
                     style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
                   >
-                    <Upload className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
-                    <span className="truncate">Upload Photo</span>
+                    {uploadingPhotos ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--brand-accent)' }} />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                    )}
+                    <span>
+                      {uploadingPhotos
+                        ? 'Uploading photos...'
+                        : `Upload Property Photos (${newListing.images.length} selected)`}
+                    </span>
                     <input
                       type="file"
                       accept="image/*"
+                      multiple
                       className="hidden"
                       onChange={(e) =>
-                        handleImageUpload(e.target.files?.[0], (url) =>
-                          setNewListing({ ...newListing, image: url })
+                        handleMultiPhotoUpload(e.target.files, (urls) =>
+                          setNewListing((prev) => ({ ...prev, images: [...prev.images, ...urls] }))
                         )
                       }
                     />
                   </label>
+                  {newListing.images.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {newListing.images.map((url, idx) => (
+                        <div key={idx} className="relative h-14 w-20 overflow-hidden rounded-lg border" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <img src={url} alt={`Upload ${idx + 1}`} className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewListing((prev) => ({
+                                ...prev,
+                                images: prev.images.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white cursor-pointer"
+                            title="Remove photo"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                          {idx === 0 && (
+                            <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[9px] font-semibold text-white">
+                              Cover
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
                 <button
                   type="submit"
-                  className="flex w-full items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold text-white cursor-pointer"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold text-white cursor-pointer"
                   style={{ backgroundColor: 'var(--brand-primary)' }}
                 >
                   <Plus className="h-3.5 w-3.5" />
@@ -621,305 +761,996 @@ export default function CustomizerDrawer({
                 </button>
               </form>
 
-              <div className="space-y-2.5">
-                <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  Active Listings ({config.listings.length})
-                </div>
-                <div className="grid gap-3.5 md:grid-cols-2">
-                {config.listings.map((item) => (
+              {/* Active Listings with Search + Reorder + Confirm Delete */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Active Listings ({filteredStudioListings.length} of {config.listings.length})
+                  </div>
                   <div
-                    key={item.id}
-                    className={`rounded-xl p-3.5 space-y-2.5 ${
-                      editingListingId === item.id ? 'md:col-span-2' : ''
-                    }`}
+                    className="flex items-center gap-2 rounded-full px-3 py-1.5"
                     style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) => handleUpdateListingField(item.id, 'title', e.target.value)}
-                        className="min-w-0 flex-1 bg-transparent text-xs font-semibold outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleUpdateListingField(item.id, 'isSold', !item.isSold)}
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
-                          item.isSold
-                            ? 'bg-[#8B2635] text-white'
-                            : 'bg-emerald-700 text-white'
-                        }`}
-                        title="Toggle Sold / Available status"
-                      >
-                        {item.isSold ? 'Sold' : 'Available'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingListingId((prev) => (prev === item.id ? null : item.id))
-                        }
-                        className="shrink-0 rounded-full p-1.5 transition-colors cursor-pointer"
-                        style={{
-                          backgroundColor:
-                            editingListingId === item.id
-                              ? 'var(--brand-accent-soft)'
-                              : 'transparent',
-                          color:
-                            editingListingId === item.id
-                              ? 'var(--brand-accent)'
-                              : 'var(--text-main)',
-                        }}
-                        aria-label={`Edit content for ${item.title}`}
-                        title="Edit full listing content"
-                      >
-                        {editingListingId === item.id ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <Pencil className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteListing(item.id)}
-                        className="shrink-0 text-red-500/80 hover:text-red-600 p-1 cursor-pointer"
-                        title="Remove listing"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <select
-                        value={item.city}
-                        onChange={(e) => handleUpdateListingField(item.id, 'city', e.target.value)}
-                        className="rounded-lg px-2.5 py-1.5 outline-none cursor-pointer"
-                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                        aria-label="Residence location"
-                      >
-                        {locationOptions.map((loc) => (
-                          <option key={loc} value={loc}>
-                            {loc}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="number"
-                        step="0.05"
-                        value={item.priceCr}
-                        onChange={(e) => handleUpdateListingField(item.id, 'priceCr', e.target.value)}
-                        className="rounded-lg px-2.5 py-1.5 outline-none"
-                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                      />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <input
-                        type="text"
-                        value={item.bhk ?? (item.beds ? `${item.beds} BHK` : '')}
-                        onChange={(e) => handleUpdateListingField(item.id, 'bhk', e.target.value)}
-                        placeholder="BHK (e.g. 3-4 BHK)"
-                        className="rounded-lg px-2.5 py-1.5 outline-none"
-                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                      />
-                      <input
-                        type="number"
-                        value={item.sqft}
-                        onChange={(e) => handleUpdateListingField(item.id, 'sqft', e.target.value)}
-                        placeholder="Sq.ft."
-                        className="rounded-lg px-2.5 py-1.5 outline-none"
-                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
-                      />
-                    </div>
+                    <Search className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
                     <input
                       type="text"
-                      value={item.location}
-                      onChange={(e) => handleUpdateListingField(item.id, 'location', e.target.value)}
-                      placeholder="Full address line"
-                      className="w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
-                      style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      value={studioSearch}
+                      onChange={(e) => setStudioSearch(e.target.value)}
+                      placeholder="Search listings..."
+                      className="w-40 bg-transparent text-xs outline-none"
                     />
+                  </div>
+                </div>
 
-                    {editingListingId === item.id && (
+                <div className="grid gap-3.5 md:grid-cols-2">
+                  {filteredStudioListings.map((item) => {
+                    const itemImages = getListingImages(item);
+                    const realIdx = config.listings.findIndex((l) => l.id === item.id);
+                    const unit = item.priceUnit || 'Cr';
+                    const val = item.priceValue ?? item.priceCr ?? '';
+
+                    return (
                       <div
-                        className="mt-2 space-y-2.5 rounded-lg p-3 text-xs"
-                        style={{
-                          backgroundColor: 'var(--surface-card)',
-                          border: '1px solid var(--brand-accent)',
-                        }}
+                        key={item.id}
+                        className={`rounded-xl p-3.5 space-y-2.5 ${
+                          editingListingId === item.id ? 'md:col-span-2' : ''
+                        }`}
+                        style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
                       >
-                        <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
-                          Full Property Content
+                        <div className="flex items-center justify-between gap-1.5">
+                          <input
+                            type="text"
+                            value={item.title}
+                            onChange={(e) => handleUpdateListingField(item.id, 'title', e.target.value)}
+                            className="min-w-0 flex-1 bg-transparent text-xs font-semibold outline-none"
+                          />
+
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveListing(item.id, -1)}
+                              disabled={realIdx === 0}
+                              className="rounded p-1 opacity-75 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                              title="Move up"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveListing(item.id, 1)}
+                              disabled={realIdx === config.listings.length - 1}
+                              className="rounded p-1 opacity-75 hover:opacity-100 disabled:opacity-25 cursor-pointer"
+                              title="Move down"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateListingField(item.id, 'isSold', !item.isSold)}
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                                item.isSold
+                                  ? 'bg-[#8B2635] text-white'
+                                  : 'bg-emerald-700 text-white'
+                              }`}
+                              title="Toggle Sold / Available status"
+                            >
+                              {item.isSold ? 'Sold' : 'Available'}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingListingId((prev) => (prev === item.id ? null : item.id))
+                              }
+                              className="rounded-full p-1.5 transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor:
+                                  editingListingId === item.id
+                                    ? 'var(--brand-accent-soft)'
+                                    : 'transparent',
+                                color:
+                                  editingListingId === item.id
+                                    ? 'var(--brand-accent)'
+                                    : 'var(--text-main)',
+                              }}
+                              aria-label={`Edit content for ${item.title}`}
+                              title="Edit full listing content"
+                            >
+                              {editingListingId === item.id ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <Pencil className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+
+                            {confirmDeleteId === item.id ? (
+                              <div className="flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteListing(item.id)}
+                                  className="underline cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                                <span>/</span>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="cursor-pointer"
+                                >
+                                  No
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(item.id)}
+                                className="text-red-500/80 hover:text-red-600 p-1 cursor-pointer"
+                                title="Remove listing"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-3 gap-2 text-xs">
                           <div>
-                            <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                              Property Type
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              Locality
                             </label>
                             <select
-                              value={item.category}
-                              onChange={(e) => handleUpdateListingField(item.id, 'category', e.target.value)}
-                              className="w-full rounded-lg px-2.5 py-1.5 outline-none cursor-pointer"
-                              style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                              value={item.city}
+                              onChange={(e) => handleUpdateListingField(item.id, 'city', e.target.value)}
+                              className="w-full rounded-lg px-2 py-1.5 outline-none cursor-pointer"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                             >
-                              <option>Apartments/Flats</option>
-                              <option>Villa</option>
-                              <option>Kothi</option>
+                              {locationOptions.map((loc) => (
+                                <option key={loc} value={loc}>
+                                  {loc}
+                                </option>
+                              ))}
                             </select>
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                              Highlight Tag
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              Price
                             </label>
                             <input
-                              type="text"
-                              value={item.status || ''}
-                              onChange={(e) => handleUpdateListingField(item.id, 'status', e.target.value)}
-                              placeholder="Featured / New Release"
-                              className="w-full rounded-lg px-2.5 py-1.5 outline-none"
-                              style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                              type="number"
+                              step="0.05"
+                              disabled={unit === 'POR'}
+                              value={unit === 'POR' ? '' : val}
+                              onChange={(e) => handleUpdateListingField(item.id, 'priceValue', e.target.value)}
+                              placeholder={unit === 'POR' ? 'On Request' : '0.00'}
+                              className="w-full rounded-lg px-2 py-1.5 outline-none disabled:opacity-50"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                             />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              Unit
+                            </label>
+                            <select
+                              value={unit}
+                              onChange={(e) => handleUpdateListingField(item.id, 'priceUnit', e.target.value)}
+                              className="w-full rounded-lg px-2 py-1.5 outline-none cursor-pointer"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                            >
+                              <option value="Cr">Cr</option>
+                              <option value="L">Lakhs</option>
+                              <option value="POR">POR</option>
+                            </select>
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2">
+                        <div className="grid grid-cols-3 gap-2 text-xs">
                           <div>
-                            <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                              Orientation / Facing
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              BHK
                             </label>
                             <input
                               type="text"
-                              value={item.facing || ''}
-                              onChange={(e) => handleUpdateListingField(item.id, 'facing', e.target.value)}
-                              placeholder="North-East · Vastu"
-                              className="w-full rounded-lg px-2.5 py-1.5 outline-none"
-                              style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                              value={item.bhk ?? (item.beds ? `${item.beds} BHK` : '')}
+                              onChange={(e) => handleUpdateListingField(item.id, 'bhk', e.target.value)}
+                              placeholder="3-4 BHK"
+                              className="w-full rounded-lg px-2 py-1.5 outline-none"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                             />
                           </div>
                           <div>
-                            <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                              Year Built
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              Area (sq.ft.)
+                            </label>
+                            <input
+                              type="number"
+                              value={item.sqft}
+                              onChange={(e) => handleUpdateListingField(item.id, 'sqft', e.target.value)}
+                              className="w-full rounded-lg px-2 py-1.5 outline-none"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                              Plot (Gaj)
                             </label>
                             <input
                               type="text"
-                              value={item.yearBuilt || ''}
-                              onChange={(e) => handleUpdateListingField(item.id, 'yearBuilt', e.target.value)}
-                              placeholder="2025"
-                              className="w-full rounded-lg px-2.5 py-1.5 outline-none"
-                              style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                              value={item.plotGaj || ''}
+                              onChange={(e) => handleUpdateListingField(item.id, 'plotGaj', e.target.value)}
+                              placeholder="350 Gaj"
+                              className="w-full rounded-lg px-2 py-1.5 outline-none"
+                              style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                             />
                           </div>
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                            Description / Overview
+                          <label className="block text-[9px] font-semibold uppercase mb-0.5" style={{ color: 'var(--text-muted)' }}>
+                            Full Address
                           </label>
-                          <textarea
-                            rows={3}
-                            value={item.description || ''}
-                            onChange={(e) => handleUpdateListingField(item.id, 'description', e.target.value)}
-                            className="w-full rounded-lg px-2.5 py-1.5 outline-none"
-                            style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
-                            Key Specifications (one per line)
-                          </label>
-                          <textarea
-                            rows={3}
-                            value={(item.highlights || []).join('\n')}
-                            onChange={(e) =>
-                              handleUpdateListingField(
-                                item.id,
-                                'highlights',
-                                e.target.value
-                                  .split('\n')
-                                  .map((line) => line.trim())
-                                  .filter(Boolean)
-                              )
-                            }
-                            placeholder="JDA Approved Freehold Patta"
-                            className="w-full rounded-lg px-2.5 py-1.5 outline-none"
-                            style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                          />
-                        </div>
-
-                        <div className="flex items-center gap-2.5">
-                          <img
-                            src={item.image}
-                            alt={item.title}
-                            className="h-10 w-14 rounded-md object-cover shrink-0 border"
-                            style={{ borderColor: 'var(--border-subtle)' }}
-                          />
-                          <label
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-medium cursor-pointer"
-                            style={{ backgroundColor: 'var(--surface-bg)', border: '1px dashed var(--brand-accent)' }}
-                          >
-                            <Upload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                            <span>Replace Property Photo</span>
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              onChange={(e) =>
-                                handleImageUpload(e.target.files?.[0], (url) =>
-                                  handleUpdateListingField(item.id, 'image', url)
-                                )
-                              }
-                            />
-                          </label>
-                        </div>
-
-                        <label
-                          className="flex items-center justify-between rounded-lg px-3 py-2 font-medium cursor-pointer"
-                          style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                        >
-                          <span>Feature at Top of Portfolio</span>
                           <input
-                            type="checkbox"
-                            checked={Boolean(item.featured)}
-                            onChange={(e) => handleUpdateListingField(item.id, 'featured', e.target.checked)}
-                            className="h-4 w-4 accent-[var(--brand-accent)]"
+                            type="text"
+                            value={item.location}
+                            onChange={(e) => handleUpdateListingField(item.id, 'location', e.target.value)}
+                            placeholder="Full address line"
+                            className="w-full rounded-lg px-2.5 py-1.5 text-xs outline-none"
+                            style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                           />
-                        </label>
+                        </div>
+
+                        {editingListingId === item.id && (
+                          <div
+                            className="mt-2 space-y-3 rounded-lg p-3.5 text-xs"
+                            style={{
+                              backgroundColor: 'var(--surface-card)',
+                              border: '1px solid var(--brand-accent)',
+                            }}
+                          >
+                            <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
+                              Full Property Content &amp; Gallery
+                            </div>
+
+                            <div className="grid sm:grid-cols-3 gap-2.5">
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Property Type
+                                </label>
+                                <select
+                                  value={item.category}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'category', e.target.value)}
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none cursor-pointer"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                >
+                                  <option>Apartments/Flats</option>
+                                  <option>Villa</option>
+                                  <option>Kothi</option>
+                                </select>
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Highlight Tag
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.status || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'status', e.target.value)}
+                                  placeholder="Featured / New Release"
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  RERA / JDA ID
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.reraId || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'reraId', e.target.value)}
+                                  placeholder="RAJ/P/2025/..."
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid sm:grid-cols-3 gap-2.5">
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Orientation / Facing
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.facing || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'facing', e.target.value)}
+                                  placeholder="North-East · Vastu"
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Year Built
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.yearBuilt || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'yearBuilt', e.target.value)}
+                                  placeholder="2025"
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Google Maps Link
+                                </label>
+                                <input
+                                  type="url"
+                                  value={item.mapUrl || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'mapUrl', e.target.value)}
+                                  placeholder="https://maps.google.com/..."
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="grid sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Description / Overview
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  value={item.description || ''}
+                                  onChange={(e) => handleUpdateListingField(item.id, 'description', e.target.value)}
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[10px] font-semibold uppercase mb-1" style={{ color: 'var(--text-muted)' }}>
+                                  Key Specifications (one per line)
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  value={(item.highlights || []).join('\n')}
+                                  onChange={(e) =>
+                                    handleUpdateListingField(
+                                      item.id,
+                                      'highlights',
+                                      e.target.value
+                                        .split('\n')
+                                        .map((line) => line.trim())
+                                        .filter(Boolean)
+                                    )
+                                  }
+                                  placeholder="JDA Approved Freehold Patta"
+                                  className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <label className="text-[10px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                                  Photo Gallery ({itemImages.length})
+                                </label>
+                                <label className="text-[10px] font-semibold underline cursor-pointer" style={{ color: 'var(--brand-accent)' }}>
+                                  + Add Photos
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    multiple
+                                    className="hidden"
+                                    onChange={(e) =>
+                                      handleMultiPhotoUpload(e.target.files, (urls) =>
+                                        handleUpdateListingField(item.id, 'images', [...itemImages, ...urls])
+                                      )
+                                    }
+                                  />
+                                </label>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {itemImages.map((imgUrl, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="relative h-16 w-24 overflow-hidden rounded-lg border"
+                                    style={{
+                                      borderColor: idx === 0 ? 'var(--brand-accent)' : 'var(--border-subtle)',
+                                    }}
+                                  >
+                                    <img src={imgUrl} alt={`Gallery ${idx + 1}`} className="h-full w-full object-cover" />
+                                    {idx !== 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const reordered = [
+                                            imgUrl,
+                                            ...itemImages.filter((_, i) => i !== idx),
+                                          ];
+                                          handleUpdateListingField(item.id, 'images', reordered);
+                                        }}
+                                        className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold text-white cursor-pointer"
+                                        title="Set as main cover photo"
+                                      >
+                                        Cover
+                                      </button>
+                                    )}
+                                    {idx === 0 && (
+                                      <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                                        <Star className="inline h-2.5 w-2.5 mr-0.5" />
+                                        Cover
+                                      </span>
+                                    )}
+                                    {itemImages.length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const nextImgs = itemImages.filter((_, i) => i !== idx);
+                                          handleUpdateListingField(item.id, 'images', nextImgs);
+                                        }}
+                                        className="absolute right-1 top-1 rounded-full bg-black/70 p-0.5 text-white cursor-pointer"
+                                        title="Remove photo"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            <label
+                              className="flex items-center justify-between rounded-lg px-3 py-2 font-medium cursor-pointer"
+                              style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                            >
+                              <span>Feature at Top of Portfolio</span>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(item.featured)}
+                                onChange={(e) => handleUpdateListingField(item.id, 'featured', e.target.checked)}
+                                className="h-4 w-4 accent-[var(--brand-accent)]"
+                              />
+                            </label>
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                ))}
+                    );
+                  })}
                 </div>
               </div>
             </div>
           )}
 
-          {activeTab === 'contact' && (
+          {activeTab === 'sections' && (
+            <div className="space-y-6">
+              {/* Enclaves Editor */}
+              <div className="space-y-3">
+                <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
+                  Prime Jaipur Enclaves (4 Cards)
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(config.enclaves || []).map((enc, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl p-3 space-y-2 text-xs"
+                      style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <input
+                        type="text"
+                        value={enc.name}
+                        onChange={(e) => {
+                          const next = [...config.enclaves];
+                          next[idx] = { ...next[idx], name: e.target.value };
+                          onUpdateConfig({ ...config, enclaves: next });
+                        }}
+                        placeholder="Enclave Name"
+                        className="w-full rounded-lg px-2.5 py-1.5 font-semibold outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                      <input
+                        type="text"
+                        value={enc.subtitle}
+                        onChange={(e) => {
+                          const next = [...config.enclaves];
+                          next[idx] = { ...next[idx], subtitle: e.target.value };
+                          onUpdateConfig({ ...config, enclaves: next });
+                        }}
+                        placeholder="Subtitle"
+                        className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={enc.guideRange}
+                          onChange={(e) => {
+                            const next = [...config.enclaves];
+                            next[idx] = { ...next[idx], guideRange: e.target.value };
+                            onUpdateConfig({ ...config, enclaves: next });
+                          }}
+                          placeholder="₹4 Cr – ₹10 Cr"
+                          className="flex-1 rounded-lg px-2.5 py-1.5 outline-none"
+                          style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                        />
+                        <label
+                          className="rounded-lg px-2.5 py-1.5 font-medium cursor-pointer"
+                          style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
+                        >
+                          Photo
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleMultiPhotoUpload(e.target.files, (urls) => {
+                                if (!urls[0]) return;
+                                const next = [...config.enclaves];
+                                next[idx] = { ...next[idx], image: urls[0] };
+                                onUpdateConfig({ ...config, enclaves: next });
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* About / Philosophy Editor */}
+              <div
+                className="rounded-xl p-4 space-y-3"
+                style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+              >
+                <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
+                  Philosophy / About Section
+                </div>
+                <input
+                  type="text"
+                  value={config.about.title}
+                  onChange={(e) =>
+                    onUpdateConfig({
+                      ...config,
+                      about: { ...config.about, title: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-lg px-3 py-2 text-xs font-semibold outline-none"
+                  style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                />
+                <textarea
+                  rows={3}
+                  value={config.about.description}
+                  onChange={(e) =>
+                    onUpdateConfig({
+                      ...config,
+                      about: { ...config.about, description: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-lg px-3 py-2 text-xs outline-none"
+                  style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                />
+              </div>
+
+              {/* Client Testimonials Editor */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
+                    Client Stories ({(config.testimonials || []).length})
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateConfig({
+                        ...config,
+                        testimonials: [
+                          ...(config.testimonials || []),
+                          {
+                            quote: 'Wonderful acquisition experience in Jaipur.',
+                            author: 'New Client',
+                            role: 'Acquired Residence, Jaipur',
+                          },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                    style={{ backgroundColor: 'var(--brand-primary)' }}
+                  >
+                    <Plus className="h-3 w-3" /> Add Story
+                  </button>
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(config.testimonials || []).map((t, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-xl p-3 space-y-2 text-xs"
+                      style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <input
+                          type="text"
+                          value={t.author}
+                          onChange={(e) => {
+                            const next = [...config.testimonials];
+                            next[idx] = { ...next[idx], author: e.target.value };
+                            onUpdateConfig({ ...config, testimonials: next });
+                          }}
+                          className="flex-1 rounded-lg px-2.5 py-1.5 font-semibold outline-none"
+                          style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateConfig({
+                              ...config,
+                              testimonials: config.testimonials.filter((_, i) => i !== idx),
+                            })
+                          }
+                          className="p-1 text-red-500 cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={t.role}
+                        onChange={(e) => {
+                          const next = [...config.testimonials];
+                          next[idx] = { ...next[idx], role: e.target.value };
+                          onUpdateConfig({ ...config, testimonials: next });
+                        }}
+                        className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                      <textarea
+                        rows={2}
+                        value={t.quote}
+                        onChange={(e) => {
+                          const next = [...config.testimonials];
+                          next[idx] = { ...next[idx], quote: e.target.value };
+                          onUpdateConfig({ ...config, testimonials: next });
+                        }}
+                        className="w-full rounded-lg px-2.5 py-1.5 outline-none"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'brand' && (
             <div className="space-y-4">
-              {[
-                { key: 'phone', label: 'Phone Number' },
-                { key: 'email', label: 'Email Address' },
-                { key: 'whatsapp', label: 'WhatsApp Number (digits)' },
-                { key: 'address', label: 'Office Address' },
-                { key: 'hours', label: 'Viewing Hours' },
-                { key: 'instagram', label: 'Instagram Handle' },
-              ].map((field) => (
-                <div key={field.key}>
-                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    {field.label}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Brand Name
                   </label>
                   <input
                     type="text"
-                    value={config.contact[field.key]}
+                    value={config.brand.name}
                     onChange={(e) =>
                       onUpdateConfig({
                         ...config,
-                        contact: { ...config.contact, [field.key]: e.target.value },
+                        brand: { ...config.brand, name: e.target.value },
                       })
                     }
                     className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
                     style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
                   />
                 </div>
-              ))}
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Tagline
+                  </label>
+                  <input
+                    type="text"
+                    value={config.brand.tagline}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        brand: { ...config.brand, tagline: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Logo Frame Style
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: 'ivory-badge', label: 'Ivory Badge' },
+                      { id: 'blend', label: 'Seamless' },
+                      { id: 'circle', label: 'Medallion' },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateConfig({
+                            ...config,
+                            brand: { ...config.brand, logoStyle: opt.id },
+                          })
+                        }
+                        className="rounded-xl py-2 text-xs font-semibold cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--surface-bg)',
+                          border:
+                            config.brand.logoStyle === opt.id
+                              ? '1.5px solid var(--brand-accent)'
+                              : '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Replace Profile / Logo Image
+                  </label>
+                  <label
+                    className="flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px dashed var(--brand-accent)' }}
+                  >
+                    <Upload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                    <span>Upload New Logo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleMultiPhotoUpload(e.target.files, (urls) => {
+                          if (!urls[0]) return;
+                          onUpdateConfig({
+                            ...config,
+                            brand: { ...config.brand, logoUrl: urls[0] },
+                          });
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+              </div>
+
+              <div className="border-t pt-4 space-y-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Hero Eyebrow
+                  </label>
+                  <input
+                    type="text"
+                    value={config.hero.eyebrow}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        hero: { ...config.hero, eyebrow: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Hero Headline
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={config.hero.headline}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        hero: { ...config.hero, headline: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Hero Subheadline
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={config.hero.subheadline}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        hero: { ...config.hero, subheadline: e.target.value },
+                      })
+                    }
+                    className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: 'var(--text-muted)' }}>
+                    Hero Portfolio Stats (3 Metrics)
+                  </label>
+                  <div className="grid sm:grid-cols-3 gap-2">
+                    {(config.hero.stats || []).map((st, idx) => (
+                      <div key={idx} className="space-y-1 rounded-xl p-2" style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}>
+                        <input
+                          type="text"
+                          value={st.value}
+                          onChange={(e) => {
+                            const next = [...config.hero.stats];
+                            next[idx] = { ...next[idx], value: e.target.value };
+                            onUpdateConfig({ ...config, hero: { ...config.hero, stats: next } });
+                          }}
+                          className="w-full bg-transparent text-xs font-bold outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={st.label}
+                          onChange={(e) => {
+                            const next = [...config.hero.stats];
+                            next[idx] = { ...next[idx], label: e.target.value };
+                            onUpdateConfig({ ...config, hero: { ...config.hero, stats: next } });
+                          }}
+                          className="w-full bg-transparent text-[11px] outline-none"
+                          style={{ color: 'var(--text-muted)' }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <label
+                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold cursor-pointer"
+                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                >
+                  <span>Auto Time-of-Day Greeting</span>
+                  <input
+                    type="checkbox"
+                    checked={config.hero.showGreeting !== false}
+                    onChange={(e) =>
+                      onUpdateConfig({
+                        ...config,
+                        hero: { ...config.hero, showGreeting: e.target.checked },
+                      })
+                    }
+                    className="h-4 w-4 accent-[var(--brand-accent)]"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'contact' && (
+            <div className="space-y-6">
+              {/* Live Leads Inbox */}
+              <div
+                className="rounded-xl p-4 space-y-3"
+                style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
+                    Buyer &amp; Seller Inquiries Inbox ({leads.length})
+                  </div>
+                  {loadingLeads && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                </div>
+                {leads.length === 0 ? (
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    No inquiries yet. Every viewing request, consultation, and seller listing submitted on your website is saved here automatically.
+                  </p>
+                ) : (
+                  <div className="max-h-60 space-y-2 overflow-y-auto pr-1">
+                    {leads.map((lead) => (
+                      <div
+                        key={lead.id}
+                        className="rounded-lg p-3 text-xs space-y-1.5"
+                        style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold">
+                            {lead.name || 'Guest'} · {lead.phone || 'No Phone'}
+                          </span>
+                          <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ backgroundColor: 'var(--brand-accent-soft)' }}>
+                            {lead.leadType || 'Inquiry'}
+                          </span>
+                        </div>
+                        <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {lead.residence || lead.locality || ''} {lead.expectedPrice ? `· ${lead.expectedPrice}` : lead.budget ? `· ${lead.budget}` : ''}
+                        </div>
+                        {lead.message && <p className="text-[11px]">{lead.message}</p>}
+                        <div className="flex items-center gap-3 pt-1">
+                          {lead.phone && (
+                            <>
+                              <a
+                                href={`tel:${String(lead.phone).replace(/\s+/g, '')}`}
+                                className="inline-flex items-center gap-1 font-semibold underline"
+                                style={{ color: 'var(--brand-accent)' }}
+                              >
+                                <PhoneCall className="h-3 w-3" /> Call
+                              </a>
+                              <a
+                                href={`https://wa.me/${String(lead.phone).replace(/\D/g, '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 font-semibold underline"
+                                style={{ color: 'var(--brand-accent)' }}
+                              >
+                                <MessageCircle className="h-3 w-3" /> WhatsApp
+                              </a>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteLead(lead.id)}
+                            className="ml-auto text-[11px] text-red-500 underline cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3.5">
+                {[
+                  { key: 'phone', label: 'Phone Number' },
+                  { key: 'email', label: 'Email Address' },
+                  { key: 'whatsapp', label: 'WhatsApp Number (digits)' },
+                  { key: 'instagram', label: 'Instagram Handle' },
+                ].map((field) => (
+                  <div key={field.key}>
+                    <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                      {field.label}
+                    </label>
+                    <input
+                      type="text"
+                      value={config.contact[field.key]}
+                      onChange={(e) =>
+                        onUpdateConfig({
+                          ...config,
+                          contact: { ...config.contact, [field.key]: e.target.value },
+                        })
+                      }
+                      className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                      style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                  Office Address
+                </label>
+                <input
+                  type="text"
+                  value={config.contact.address}
+                  onChange={(e) =>
+                    onUpdateConfig({
+                      ...config,
+                      contact: { ...config.contact, address: e.target.value },
+                    })
+                  }
+                  className="w-full rounded-xl px-3.5 py-2 text-sm outline-none"
+                  style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                />
+              </div>
 
               <div
                 className="rounded-xl p-3.5 space-y-2.5"
@@ -927,7 +1758,7 @@ export default function CustomizerDrawer({
               >
                 <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--brand-accent)' }}>
                   <MailCheck className="h-3.5 w-3.5" />
-                  Email Lead Delivery (Web3Forms)
+                  Email Lead Delivery (Web3Forms Optional)
                 </div>
                 <input
                   type="text"
@@ -942,34 +1773,34 @@ export default function CustomizerDrawer({
                       },
                     })
                   }
-                  placeholder="Paste free Web3Forms Access Key..."
+                  placeholder="Paste free Web3Forms Access Key (optional)..."
                   className="w-full rounded-lg px-3 py-2 text-xs outline-none"
                   style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                 />
                 <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  Leave blank to route inquiries via WhatsApp &amp; Email App, or paste a free Web3Forms key for silent email delivery.
+                  Leads are already saved automatically to your Inbox above. Optionally paste a free Web3Forms key to also receive email alerts at {config.contact.email}.
                 </p>
               </div>
 
-              <div className="pt-3 border-t space-y-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
+              <div className="pt-3 border-t grid sm:grid-cols-3 gap-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold text-white cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold text-white cursor-pointer"
                   style={{ backgroundColor: 'var(--brand-primary)' }}
                 >
                   <Download className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                  Export Config JSON
+                  Export JSON
                 </button>
                 <label
-                  className="flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold cursor-pointer"
                   style={{
                     backgroundColor: 'var(--surface-bg)',
                     border: '1px solid var(--brand-accent)',
                   }}
                 >
                   <Upload className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                  Import Config JSON
+                  Import JSON
                   <input
                     type="file"
                     accept="application/json"
@@ -980,14 +1811,14 @@ export default function CustomizerDrawer({
                 <button
                   type="button"
                   onClick={onResetConfig}
-                  className="flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold cursor-pointer"
+                  className="flex items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold cursor-pointer"
                   style={{
                     backgroundColor: 'var(--surface-bg)',
                     border: '1px solid var(--border-subtle)',
                   }}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Reset All Customizations
+                  Reset Defaults
                 </button>
               </div>
             </div>

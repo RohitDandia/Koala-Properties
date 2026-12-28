@@ -1,6 +1,6 @@
 import React from 'react';
-import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil } from 'lucide-react';
-import { formatCrPrice } from '../utils/themeUtils';
+import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil, Images, LandPlot } from 'lucide-react';
+import { formatPropertyPrice, getListingImages } from '../utils/themeUtils';
 
 export default function PropertyCard({
   property,
@@ -11,6 +11,8 @@ export default function PropertyCard({
   onSelect,
 }) {
   const isSold = Boolean(property.isSold);
+  const images = getListingImages(property);
+  const coverImage = images[0];
 
   return (
     <article
@@ -19,7 +21,7 @@ export default function PropertyCard({
     >
       <div className="relative aspect-[4/3] overflow-hidden">
         <img
-          src={property.image}
+          src={coverImage}
           alt={property.title}
           className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
             isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
@@ -33,7 +35,7 @@ export default function PropertyCard({
           }}
         />
 
-        <div className="absolute left-3.5 top-3.5 right-14 flex flex-wrap items-center gap-1.5">
+        <div className="absolute left-3.5 top-3.5 right-20 flex flex-wrap items-center gap-1.5">
           {isSold ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8B2635] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
               <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
@@ -107,7 +109,7 @@ export default function PropertyCard({
             </div>
             <div className="flex items-baseline gap-2">
               <span className={`font-display text-2xl font-semibold tracking-tight ${isSold ? 'text-white/90' : ''}`}>
-                {property.priceDisplay || formatCrPrice(property.priceCr)}
+                {property.priceDisplay || formatPropertyPrice(property)}
               </span>
               {isSold && (
                 <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
@@ -116,12 +118,20 @@ export default function PropertyCard({
               )}
             </div>
           </div>
-          <span
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            style={{ backgroundColor: isSold ? 'rgba(16, 24, 36, 0.85)' : 'var(--brand-accent)' }}
-          >
-            <ArrowUpRight className="h-4 w-4" />
-          </span>
+          <div className="flex items-center gap-2">
+            {images.length > 1 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
+                <Images className="h-3 w-3" />
+                {images.length}
+              </span>
+            )}
+            <span
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              style={{ backgroundColor: isSold ? 'rgba(16, 24, 36, 0.85)' : 'var(--brand-accent)' }}
+            >
+              <ArrowUpRight className="h-4 w-4" />
+            </span>
+          </div>
         </div>
       </div>
 
@@ -155,7 +165,7 @@ export default function PropertyCard({
         </p>
 
         <div
-          className="mt-auto pt-4 flex items-center justify-between border-t text-xs font-medium"
+          className="mt-auto pt-4 flex flex-wrap items-center justify-between gap-2 border-t text-xs font-medium"
           style={{
             borderColor: 'var(--border-subtle)',
             color: 'var(--text-main)',
@@ -169,6 +179,12 @@ export default function PropertyCard({
             <Maximize2 className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
             {Number(property.sqft).toLocaleString('en-IN')} sq.ft.
           </span>
+          {property.plotGaj && (
+            <span className="inline-flex items-center gap-1.5">
+              <LandPlot className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+              {property.plotGaj}
+            </span>
+          )}
         </div>
       </div>
     </article>

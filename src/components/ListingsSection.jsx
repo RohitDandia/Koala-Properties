@@ -15,12 +15,14 @@ export default function ListingsSection({
   onToggleSave,
   onSelectProperty,
 }) {
-  const { city, category, query, sortBy, savedOnly, availability } = filters;
+  const { city, category, query, sortBy, savedOnly, availability, budget, bhkFilter } = filters;
 
   const hasActiveFilter =
     city !== 'All' ||
     category !== 'All' ||
     availability !== 'all' ||
+    budget !== 'all' ||
+    bhkFilter !== 'all' ||
     query.trim() !== '' ||
     savedOnly;
 
@@ -85,8 +87,8 @@ export default function ListingsSection({
                 type="text"
                 value={query}
                 onChange={(e) => onFilterChange({ query: e.target.value })}
-                placeholder="Filter by title or area..."
-                className="w-36 bg-transparent text-xs outline-none"
+                placeholder="Search title or area..."
+                className="w-32 bg-transparent text-xs outline-none"
                 style={{ color: 'var(--text-main)' }}
               />
             </div>
@@ -94,7 +96,7 @@ export default function ListingsSection({
             <select
               value={availability}
               onChange={(e) => onFilterChange({ availability: e.target.value })}
-              className="rounded-full px-3.5 py-1.5 text-xs font-medium outline-none cursor-pointer"
+              className="rounded-full px-3 py-1.5 text-xs font-medium outline-none cursor-pointer"
               style={{
                 backgroundColor: 'var(--surface-bg)',
                 border: '1px solid var(--border-subtle)',
@@ -109,7 +111,7 @@ export default function ListingsSection({
             <select
               value={city}
               onChange={(e) => onFilterChange({ city: e.target.value })}
-              className="rounded-full px-3.5 py-1.5 text-xs font-medium outline-none cursor-pointer"
+              className="rounded-full px-3 py-1.5 text-xs font-medium outline-none cursor-pointer"
               style={{
                 backgroundColor: 'var(--surface-bg)',
                 border: '1px solid var(--border-subtle)',
@@ -124,8 +126,41 @@ export default function ListingsSection({
               ))}
             </select>
 
+            <select
+              value={budget}
+              onChange={(e) => onFilterChange({ budget: e.target.value })}
+              className="rounded-full px-3 py-1.5 text-xs font-medium outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--surface-bg)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <option value="all">All Budgets</option>
+              <option value="under-5">Under ₹5 Cr</option>
+              <option value="5-10">₹5 Cr – ₹10 Cr</option>
+              <option value="10-plus">₹10 Cr+</option>
+            </select>
+
+            <select
+              value={bhkFilter}
+              onChange={(e) => onFilterChange({ bhkFilter: e.target.value })}
+              className="rounded-full px-3 py-1.5 text-xs font-medium outline-none cursor-pointer"
+              style={{
+                backgroundColor: 'var(--surface-bg)',
+                border: '1px solid var(--border-subtle)',
+                color: 'var(--text-main)',
+              }}
+            >
+              <option value="all">All BHK</option>
+              <option value="2">2 BHK</option>
+              <option value="3">3 BHK</option>
+              <option value="4">4 BHK</option>
+              <option value="5">5+ BHK</option>
+            </select>
+
             <div
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium"
               style={{
                 backgroundColor: 'var(--surface-bg)',
                 border: '1px solid var(--border-subtle)',
@@ -170,7 +205,7 @@ export default function ListingsSection({
             No residences match those filters
           </div>
           <p className="mt-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-            Try widening your locality or property type selection, or view the entire Jaipur collection.
+            Try widening your locality, budget, or property type selection, or view the entire Jaipur collection.
           </p>
           <button
             type="button"

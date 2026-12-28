@@ -38,6 +38,40 @@ export function applyThemeVariables(theme) {
 }
 
 export function formatCrPrice(priceCr) {
-  if (Number.isNaN(Number(priceCr))) return 'Price on Request';
-  return `₹${Number(priceCr).toFixed(2)} Cr`;
+  const num = Number(priceCr);
+  if (Number.isNaN(num) || num <= 0) return 'Price on Request';
+  if (num < 1) {
+    const lakhs = Math.round(num * 100);
+    return `₹${lakhs} L`;
+  }
+  return `₹${num.toFixed(2)} Cr`;
+}
+
+export function formatPropertyPrice({ priceValue, priceUnit, priceCr }) {
+  if (priceUnit === 'POR') return 'Price on Request';
+  if (priceUnit === 'L') {
+    const val = Number(priceValue);
+    if (Number.isNaN(val) || val <= 0) return 'Price on Request';
+    return `₹${Number.isInteger(val) ? val : val.toFixed(1)} L`;
+  }
+  if (priceUnit === 'Cr') {
+    const val = Number(priceValue);
+    if (Number.isNaN(val) || val <= 0) return 'Price on Request';
+    return `₹${val.toFixed(2)} Cr`;
+  }
+  return formatCrPrice(priceCr);
+}
+
+export function toPriceCr({ priceValue, priceUnit }) {
+  if (priceUnit === 'POR') return 0;
+  const num = parseFloat(priceValue);
+  if (Number.isNaN(num) || num <= 0) return 0;
+  return priceUnit === 'L' ? Number((num / 100).toFixed(4)) : num;
+}
+
+export function getListingImages(property) {
+  if (!property) return [];
+  const arr = Array.isArray(property.images) ? property.images.filter(Boolean) : [];
+  if (arr.length > 0) return arr;
+  return property.image ? [property.image] : ['/images/jaipur-hero.jpg'];
 }

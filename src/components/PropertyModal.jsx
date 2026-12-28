@@ -16,8 +16,13 @@ import {
   Mail,
   MessageCircle,
   Loader2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  LandPlot,
+  BadgeCheck,
 } from 'lucide-react';
-import { formatCrPrice } from '../utils/themeUtils';
+import { formatPropertyPrice, getListingImages } from '../utils/themeUtils';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function PropertyModal({
@@ -38,6 +43,7 @@ export default function PropertyModal({
   const [submitError, setSubmitError] = useState('');
   const [inquiryResult, setInquiryResult] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
 
   useEffect(() => {
     if (property) {
@@ -49,6 +55,7 @@ export default function PropertyModal({
       setInquiryResult(null);
       setSubmitError('');
       setCopiedLink(false);
+      setActivePhotoIndex(0);
     }
   }, [property]);
 
@@ -63,14 +70,20 @@ export default function PropertyModal({
 
   if (!property) return null;
 
-  const priceNum = Number(property.priceCr) || 5;
+  const images = getListingImages(property);
+  const currentImage = images[activePhotoIndex] || images[0];
+
+  const priceNum = Number(property.priceCr) || 0;
+  const hasNumericPrice = priceNum > 0 && property.priceUnit !== 'POR';
   const loanCr = priceNum * (1 - downPaymentPct / 100);
   const loanInr = loanCr * 10000000;
   const monthlyRate = interestRate / 12 / 100;
   const months = tenureYears * 12;
   const emiInr =
-    (loanInr * monthlyRate * Math.pow(1 + monthlyRate, months)) /
-    (Math.pow(1 + monthlyRate, months) - 1);
+    hasNumericPrice
+      ? (loanInr * monthlyRate * Math.pow(1 + monthlyRate, months)) /
+        (Math.pow(1 + monthlyRate, months) - 1)
+      : 0;
   const emiLakhs = (emiInr / 100000).toFixed(2);
 
   const handleShare = async () => {
@@ -93,10 +106,11 @@ export default function PropertyModal({
         formConfig: formIntegration,
         contact,
         payload: {
-          subject: `Private Viewing Request: ${property.title} (${property.location})`,
+          leadType: property.isSold ? 'Similar Property Request' : 'Private Viewing Request',
+          subject: `${property.isSold ? 'Similar Homes' : 'Private Viewing'}: ${property.title} (${property.location})`,
           residence: property.title,
           location: property.location,
-          guidePrice: property.priceDisplay || formatCrPrice(property.priceCr),
+          guidePrice: property.priceDisplay || formatPropertyPrice(property),
           name: visitorName,
           phone: visitorPhone,
           message: visitorNote,
@@ -127,19 +141,45 @@ export default function PropertyModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden">
+        <div className="relative aspect-[16/9] max-h-[400px] w-full overflow-hidden">
           <img
-            src={property.image}
-            alt={property.title}
-            className="h-full w-full object-cover"
+            src={currentImage}
+            alt={`${property.title} photo ${activePhotoIndex + 1}`}
+            className="h-full w-full object-cover transition-opacity duration-300"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(16,24,36,0.35) 0%, transparent 45%, rgba(16,24,36,0.78) 100%)',
+                'linear-gradient(180deg, rgba(16,24,36,0.35) 0%, transparent 45%, rgba(16,24,36,0.8) 100%)',
             }}
           />
+
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setActivePhotoIndex((prev) => (prev - 1 + images.length) % images.length)
+                }
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70 cursor-pointer"
+                aria-label="Previous photo"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePhotoIndex((prev) => (prev + 1) % images.length)}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm hover:bg-black/70 cursor-pointer"
+                aria-label="Next photo"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+              <div className="absolute left-4 top-4 rounded-full bg-black/55 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                {activePhotoIndex + 1} / {images.length}
+              </div>
+            </>
+          )}
 
           <div className="absolute right-4 top-4 flex items-center gap-2">
             <button
@@ -189,10 +229,29 @@ export default function PropertyModal({
                     Available
                   </span>
                 )}
+                {property.reraId && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                    <BadgeCheck className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                    {property.reraId}
+                  </span>
+                )}
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-widest text-white/85">
-                <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
-                {property.location}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium uppercase tracking-widest text-white/85">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                  {property.location}
+                </span>
+                {property.mapUrl && (
+                  <a
+                    href={property.mapUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-white/25"
+                  >
+                    <span>Map</span>
+                    <ExternalLink className="h-2.5 w-2.5" />
+                  </a>
+                )}
               </div>
               <h2 className="mt-1 font-display text-3xl font-semibold sm:text-4xl">
                 {property.title}
@@ -203,17 +262,45 @@ export default function PropertyModal({
                 {property.isSold ? 'Closed Price' : 'Guide Price'}
               </div>
               <div className="font-display text-3xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
-                {property.priceDisplay || formatCrPrice(property.priceCr)}
+                {property.priceDisplay || formatPropertyPrice(property)}
               </div>
             </div>
           </div>
         </div>
 
+        {/* Thumbnail strip for multi-image galleries */}
+        {images.length > 1 && (
+          <div
+            className="flex items-center gap-2.5 overflow-x-auto border-b px-6 py-3"
+            style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-bg)' }}
+          >
+            {images.map((imgUrl, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setActivePhotoIndex(idx)}
+                className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg cursor-pointer transition-all"
+                style={{
+                  border:
+                    activePhotoIndex === idx
+                      ? '2px solid var(--brand-accent)'
+                      : '1px solid var(--border-subtle)',
+                  opacity: activePhotoIndex === idx ? 1 : 0.7,
+                }}
+              >
+                <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="h-full w-full object-cover" />
+              </button>
+            ))}
+          </div>
+        )}
+
         <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
             {/* Key metrics strip */}
             <div
-              className="grid grid-cols-1 gap-3 rounded-xl p-4 sm:grid-cols-3"
+              className={`grid grid-cols-2 gap-3 rounded-xl p-4 ${
+                property.plotGaj ? 'sm:grid-cols-4' : 'sm:grid-cols-3'
+              }`}
               style={{
                 backgroundColor: 'var(--surface-bg)',
                 border: '1px solid var(--border-subtle)',
@@ -237,6 +324,17 @@ export default function PropertyModal({
                   {Number(property.sqft).toLocaleString('en-IN')} sq.ft.
                 </div>
               </div>
+              {property.plotGaj && (
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    Plot Size
+                  </div>
+                  <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
+                    <LandPlot className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
+                    {property.plotGaj}
+                  </div>
+                </div>
+              )}
               <div>
                 <div className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Orientation
@@ -280,65 +378,67 @@ export default function PropertyModal({
             )}
 
             {/* Quick INR EMI Estimator */}
-            <div
-              className="rounded-xl p-5"
-              style={{
-                backgroundColor: 'var(--surface-bg)',
-                border: '1px solid var(--border-subtle)',
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Calculator className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
-                  <span className="text-sm font-semibold">Indicative Financing Estimator</span>
-                </div>
-                <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                  @ {interestRate}% p.a.
-                </span>
-              </div>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <div className="flex justify-between text-xs font-medium">
-                    <span>Down Payment</span>
-                    <span>{downPaymentPct}%</span>
+            {hasNumericPrice && (
+              <div
+                className="rounded-xl p-5"
+                style={{
+                  backgroundColor: 'var(--surface-bg)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Calculator className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
+                    <span className="text-sm font-semibold">Indicative Financing Estimator</span>
                   </div>
-                  <input
-                    type="range"
-                    min="15"
-                    max="60"
-                    step="5"
-                    value={downPaymentPct}
-                    onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                    className="mt-2 w-full accent-[var(--brand-accent)]"
-                  />
+                  <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                    @ {interestRate}% p.a.
+                  </span>
                 </div>
-                <div>
-                  <div className="flex justify-between text-xs font-medium">
-                    <span>Loan Tenure</span>
-                    <span>{tenureYears} yrs</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="5"
-                    max="30"
-                    step="5"
-                    value={tenureYears}
-                    onChange={(e) => setTenureYears(Number(e.target.value))}
-                    className="mt-2 w-full accent-[var(--brand-accent)]"
-                  />
-                </div>
-              </div>
 
-              <div className="mt-4 flex items-center justify-between border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
-                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Est. Monthly Outlay ({loanCr.toFixed(2)} Cr Loan)
-                </span>
-                <span className="font-display text-2xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
-                  ₹{emiLakhs} L / mo
-                </span>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <div className="flex justify-between text-xs font-medium">
+                      <span>Down Payment</span>
+                      <span>{downPaymentPct}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="15"
+                      max="60"
+                      step="5"
+                      value={downPaymentPct}
+                      onChange={(e) => setDownPaymentPct(Number(e.target.value))}
+                      className="mt-2 w-full accent-[var(--brand-accent)]"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex justify-between text-xs font-medium">
+                      <span>Loan Tenure</span>
+                      <span>{tenureYears} yrs</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="5"
+                      max="30"
+                      step="5"
+                      value={tenureYears}
+                      onChange={(e) => setTenureYears(Number(e.target.value))}
+                      className="mt-2 w-full accent-[var(--brand-accent)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Est. Monthly Outlay ({loanCr >= 1 ? `₹${loanCr.toFixed(2)} Cr` : `₹${Math.round(loanCr * 100)} L`} Loan)
+                  </span>
+                  <span className="font-display text-2xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
+                    ₹{emiLakhs} L / mo
+                  </span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Right sidebar inquiry form */}
@@ -382,7 +482,7 @@ export default function PropertyModal({
                   </div>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                     {inquiryResult.delivered
-                      ? `Thank you${visitorName ? `, ${visitorName}` : ''}. Our Jaipur advisory desk has received your request for ${property.title}.`
+                      ? `Thank you${visitorName ? `, ${visitorName}` : ''}. Your inquiry for ${property.title} has been saved for our Jaipur advisory desk.`
                       : `Send your prepared brief for ${property.title} directly via WhatsApp or Email below.`}
                   </p>
 

@@ -11,38 +11,54 @@ import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
+import SavedDrawer from './components/SavedDrawer';
 
-const STORAGE_KEY = 'koala_properties_jaipur_v7';
+const STORAGE_KEY = 'koala_properties_jaipur_v8';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
+
+function mergeConfig(parsed) {
+  if (!parsed || typeof parsed !== 'object') return DEFAULT_SITE_CONFIG;
+  return {
+    ...DEFAULT_SITE_CONFIG,
+    ...parsed,
+    brand: { ...DEFAULT_SITE_CONFIG.brand, ...parsed.brand },
+    theme: DEFAULT_SITE_CONFIG.theme,
+    formIntegration: {
+      ...DEFAULT_SITE_CONFIG.formIntegration,
+      ...parsed.formIntegration,
+    },
+    hero: { ...DEFAULT_SITE_CONFIG.hero, ...parsed.hero },
+    enclaves: Array.isArray(parsed.enclaves)
+      ? parsed.enclaves
+      : DEFAULT_SITE_CONFIG.enclaves,
+    about: { ...DEFAULT_SITE_CONFIG.about, ...parsed.about },
+    contact: { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact },
+    localities: Array.isArray(parsed.localities)
+      ? parsed.localities
+      : DEFAULT_SITE_CONFIG.localities,
+    listings: Array.isArray(parsed.listings)
+      ? parsed.listings
+      : DEFAULT_SITE_CONFIG.listings,
+    testimonials: Array.isArray(parsed.testimonials)
+      ? parsed.testimonials
+      : DEFAULT_SITE_CONFIG.testimonials,
+  };
+}
+
+function matchesBhkFilter(bhkText, bhkFilter) {
+  if (bhkFilter === 'all') return true;
+  const text = String(bhkText || '').toLowerCase();
+  if (bhkFilter === '5') {
+    return /5|6|7|8/.test(text);
+  }
+  return text.includes(bhkFilter);
+}
 
 export default function App() {
   const [config, setConfig] = useState(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return DEFAULT_SITE_CONFIG;
-      const parsed = JSON.parse(raw);
-      return {
-        ...DEFAULT_SITE_CONFIG,
-        ...parsed,
-        brand: { ...DEFAULT_SITE_CONFIG.brand, ...parsed.brand },
-        theme: DEFAULT_SITE_CONFIG.theme,
-        formIntegration: {
-          ...DEFAULT_SITE_CONFIG.formIntegration,
-          ...parsed.formIntegration,
-        },
-        hero: { ...DEFAULT_SITE_CONFIG.hero, ...parsed.hero },
-        enclaves: Array.isArray(parsed.enclaves)
-          ? parsed.enclaves
-          : DEFAULT_SITE_CONFIG.enclaves,
-        about: { ...DEFAULT_SITE_CONFIG.about, ...parsed.about },
-        contact: { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact },
-        localities: Array.isArray(parsed.localities)
-          ? parsed.localities
-          : DEFAULT_SITE_CONFIG.localities,
-        listings: Array.isArray(parsed.listings)
-          ? parsed.listings
-          : DEFAULT_SITE_CONFIG.listings,
-      };
+      return raw ? mergeConfig(JSON.parse(raw)) : DEFAULT_SITE_CONFIG;
     } catch {
       return DEFAULT_SITE_CONFIG;
     }
@@ -66,6 +82,8 @@ export default function App() {
     city: 'All',
     category: 'All',
     availability: 'all',
+    budget: 'all',
+    bhkFilter: 'all',
     query: '',
     sortBy: 'featured',
     savedOnly: false,
@@ -85,6 +103,36 @@ export default function App() {
     return params.get('studio') === 'true';
   });
   const [editingListingId, setEditingListingId] = useState(null);
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+
+  const [publishState, setPublishState] = useState('idle'); // 'idle' | 'publishing' | 'published'
+  const [hasPendingLiveChanges, setHasPendingLiveChanges] = useState(false);
+
+  // Load live published config from Vercel Blob on startup
+  useEffect(() => {
+    let active = true;
+    fetch('/api/site-config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.config) return;
+        const merged = mergeConfig(data.config);
+        setConfig(merged);
+        setPublishState('published');
+        setHasPendingLiveChanges(false);
+        const hash = window.location.hash;
+        if (hash.startsWith('#residence=')) {
+          const id = hash.replace('#residence=', '');
+          const found = merged.listings.find((l) => l.id === id);
+          if (found) setSelectedProperty(found);
+        }
+      })
+      .catch(() => {
+        // Running locally without /api/site-config
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -103,7 +151,7 @@ export default function App() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
     } catch {
-      // Ignore storage quota errors for large base64 uploads
+      // Ignore storage quota errors
     }
   }, [config]);
 
@@ -114,6 +162,30 @@ export default function App() {
       // Ignore storage errors
     }
   }, [savedIds]);
+
+  const handleUpdateConfig = (nextConfig) => {
+    setConfig(nextConfig);
+    setHasPendingLiveChanges(true);
+  };
+
+  const handlePublishLive = async () => {
+    setPublishState('publishing');
+    try {
+      const res = await fetch('/api/site-config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      });
+      if (res.ok) {
+        setPublishState('published');
+        setHasPendingLiveChanges(false);
+      } else {
+        setPublishState('idle');
+      }
+    } catch {
+      setPublishState('idle');
+    }
+  };
 
   const cities = useMemo(
     () =>
@@ -139,6 +211,11 @@ export default function App() {
     [config.listings]
   );
 
+  const savedProperties = useMemo(
+    () => config.listings.filter((item) => savedIds.includes(item.id)),
+    [config.listings, savedIds]
+  );
+
   const filteredListings = useMemo(() => {
     const q = filters.query.trim().toLowerCase();
     const list = config.listings.filter((item) => {
@@ -147,8 +224,15 @@ export default function App() {
       if (filters.availability === 'sold' && !item.isSold) return false;
       if (filters.city !== 'All' && item.city !== filters.city) return false;
       if (filters.category !== 'All' && item.category !== filters.category) return false;
+      if (!matchesBhkFilter(item.bhk, filters.bhkFilter)) return false;
+
+      const priceCr = Number(item.priceCr) || 0;
+      if (filters.budget === 'under-5' && (priceCr <= 0 || priceCr >= 5)) return false;
+      if (filters.budget === '5-10' && (priceCr < 5 || priceCr > 10)) return false;
+      if (filters.budget === '10-plus' && priceCr < 10) return false;
+
       if (q) {
-        const hay = `${item.title} ${item.location} ${item.city} ${item.category}`.toLowerCase();
+        const hay = `${item.title} ${item.location} ${item.city} ${item.category} ${item.bhk || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -172,11 +256,12 @@ export default function App() {
     );
   };
 
-  const handleQuickSearch = ({ city, category, query }) => {
+  const handleQuickSearch = ({ city, category, budget, query }) => {
     setFilters((prev) => ({
       ...prev,
       city,
       category,
+      budget: budget || 'all',
       query,
       savedOnly: false,
     }));
@@ -187,6 +272,8 @@ export default function App() {
       city: locality,
       category: 'All',
       availability: 'all',
+      budget: 'all',
+      bhkFilter: 'all',
       query: '',
       sortBy: 'featured',
       savedOnly: false,
@@ -199,6 +286,8 @@ export default function App() {
       city: 'All',
       category: 'All',
       availability: 'all',
+      budget: 'all',
+      bhkFilter: 'all',
       query: '',
       sortBy: 'featured',
       savedOnly: false,
@@ -208,6 +297,7 @@ export default function App() {
   const handleResetConfig = () => {
     localStorage.removeItem(STORAGE_KEY);
     setConfig(DEFAULT_SITE_CONFIG);
+    setHasPendingLiveChanges(true);
   };
 
   return (
@@ -217,10 +307,7 @@ export default function App() {
         savedCount={savedIds.length}
         studioUnlocked={studioUnlocked}
         showingSavedOnly={filters.savedOnly}
-        onToggleSavedFilter={() => {
-          setFilters((prev) => ({ ...prev, savedOnly: !prev.savedOnly }));
-          document.getElementById('residences')?.scrollIntoView({ behavior: 'smooth' });
-        }}
+        onToggleSavedFilter={() => setSavedDrawerOpen(true)}
         onOpenCustomizer={() => setCustomizerOpen(true)}
       />
 
@@ -288,6 +375,20 @@ export default function App() {
         }}
       />
 
+      <SavedDrawer
+        isOpen={savedDrawerOpen}
+        onClose={() => setSavedDrawerOpen(false)}
+        savedProperties={savedProperties}
+        contact={config.contact}
+        brand={config.brand}
+        onRemoveSaved={handleToggleSave}
+        onSelectProperty={setSelectedProperty}
+        onFilterSavedOnPage={() => {
+          setFilters((prev) => ({ ...prev, savedOnly: true }));
+          document.getElementById('residences')?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
+
       <CustomizerDrawer
         isOpen={customizerOpen}
         onClose={() => {
@@ -295,8 +396,11 @@ export default function App() {
           setEditingListingId(null);
         }}
         config={config}
-        onUpdateConfig={setConfig}
+        onUpdateConfig={handleUpdateConfig}
         onResetConfig={handleResetConfig}
+        onPublishLive={handlePublishLive}
+        publishState={publishState}
+        hasPendingLiveChanges={hasPendingLiveChanges}
         initialEditingListingId={editingListingId}
       />
     </div>

@@ -1,4 +1,47 @@
+const LOCAL_LEADS_KEY = 'koala_properties_leads_v1';
+
+export function getLocalLeads() {
+  try {
+    const raw = localStorage.getItem(LOCAL_LEADS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLocalLead(lead) {
+  try {
+    const existing = getLocalLeads();
+    const entry = {
+      id: lead.id || `lead-${Date.now()}`,
+      createdAt: lead.createdAt || new Date().toISOString(),
+      ...lead,
+    };
+    localStorage.setItem(LOCAL_LEADS_KEY, JSON.stringify([entry, ...existing].slice(0, 100)));
+    return entry;
+  } catch {
+    return lead;
+  }
+}
+
 export async function submitLeadInquiry({ formConfig, contact, payload }) {
+  let cloudSaved = false;
+  try {
+    const leadRes = await fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (leadRes.ok) {
+      const data = await leadRes.json();
+      cloudSaved = Boolean(data?.cloudEnabled);
+    }
+  } catch {
+    // Offline or local dev without API routes
+  }
+
+  saveLocalLead(payload);
+
   const { provider, web3formsAccessKey, formspreeEndpoint } = formConfig || {};
   const trimmedKey = (web3formsAccessKey || '').trim();
   const trimmedEndpoint = (formspreeEndpoint || '').trim();
@@ -21,7 +64,7 @@ export async function submitLeadInquiry({ formConfig, contact, payload }) {
     if (!response.ok || !data.success) {
       throw new Error(data.message || 'Unable to send inquiry right now.');
     }
-    return { delivered: true, mode: 'web3forms' };
+    return { delivered: true, cloudSaved, mode: 'web3forms' };
   }
 
   if (provider === 'formspree' && trimmedEndpoint) {
@@ -36,7 +79,7 @@ export async function submitLeadInquiry({ formConfig, contact, payload }) {
     if (!response.ok) {
       throw new Error('Unable to send inquiry right now.');
     }
-    return { delivered: true, mode: 'formspree' };
+    return { delivered: true, cloudSaved, mode: 'formspree' };
   }
 
   const lines = Object.entries(payload)
@@ -55,8 +98,9 @@ export async function submitLeadInquiry({ formConfig, contact, payload }) {
   )}?text=${body}`;
 
   return {
-    delivered: false,
-    mode: 'direct',
+    delivered: cloudSaved,
+    cloudSaved,
+    mode: cloudSaved ? 'cloud-inbox' : 'direct',
     mailtoUrl,
     whatsappUrl,
   };
