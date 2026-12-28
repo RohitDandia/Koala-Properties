@@ -209,7 +209,7 @@ export default function CustomizerDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs" onClick={onClose}>
       <aside
-        className="flex h-full w-full max-w-md flex-col shadow-2xl"
+        className="flex h-full w-full sm:w-[75vw] md:w-[62vw] lg:w-[58vw] max-w-5xl flex-col shadow-2xl"
         style={{
           backgroundColor: 'var(--surface-card)',
           color: 'var(--text-main)',
@@ -625,10 +625,13 @@ export default function CustomizerDrawer({
                 <div className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   Active Listings ({config.listings.length})
                 </div>
+                <div className="grid gap-3.5 md:grid-cols-2">
                 {config.listings.map((item) => (
                   <div
                     key={item.id}
-                    className="rounded-xl p-3 space-y-2"
+                    className={`rounded-xl p-3.5 space-y-2.5 ${
+                      editingListingId === item.id ? 'md:col-span-2' : ''
+                    }`}
                     style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -636,12 +639,12 @@ export default function CustomizerDrawer({
                         type="text"
                         value={item.title}
                         onChange={(e) => handleUpdateListingField(item.id, 'title', e.target.value)}
-                        className="flex-1 bg-transparent text-xs font-semibold outline-none"
+                        className="min-w-0 flex-1 bg-transparent text-xs font-semibold outline-none"
                       />
                       <button
                         type="button"
                         onClick={() => handleUpdateListingField(item.id, 'isSold', !item.isSold)}
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer ${
                           item.isSold
                             ? 'bg-[#8B2635] text-white'
                             : 'bg-emerald-700 text-white'
@@ -655,7 +658,7 @@ export default function CustomizerDrawer({
                         onClick={() =>
                           setEditingListingId((prev) => (prev === item.id ? null : item.id))
                         }
-                        className="rounded-full p-1.5 transition-colors cursor-pointer"
+                        className="shrink-0 rounded-full p-1.5 transition-colors cursor-pointer"
                         style={{
                           backgroundColor:
                             editingListingId === item.id
@@ -678,7 +681,7 @@ export default function CustomizerDrawer({
                       <button
                         type="button"
                         onClick={() => handleDeleteListing(item.id)}
-                        className="text-red-500/80 hover:text-red-600 p-1 cursor-pointer"
+                        className="shrink-0 text-red-500/80 hover:text-red-600 p-1 cursor-pointer"
                         title="Remove listing"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -884,6 +887,7 @@ export default function CustomizerDrawer({
                     )}
                   </div>
                 ))}
+                </div>
               </div>
             </div>
           )}
