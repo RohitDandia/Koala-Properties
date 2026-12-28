@@ -22,7 +22,7 @@ import {
   LandPlot,
   BadgeCheck,
 } from 'lucide-react';
-import { formatPropertyPrice, getListingImages } from '../utils/themeUtils';
+import { formatPropertyPrice, getListingImages, formatSqft } from '../utils/themeUtils';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function PropertyModal({
@@ -321,7 +321,7 @@ export default function PropertyModal({
                 </div>
                 <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold">
                   <Maximize2 className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
-                  {Number(property.sqft).toLocaleString('en-IN')} sq.ft.
+                  {formatSqft(property.sqft)}
                 </div>
               </div>
               {property.plotGaj && (

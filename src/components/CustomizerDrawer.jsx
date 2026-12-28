@@ -23,7 +23,7 @@ import {
   MessageCircle,
   PhoneCall,
 } from 'lucide-react';
-import { formatPropertyPrice, toPriceCr, getListingImages } from '../utils/themeUtils';
+import { formatPropertyPrice, toPriceCr, getListingImages, formatSqft } from '../utils/themeUtils';
 import { getLocalLeads } from '../utils/formService';
 
 async function compressImageToDataUrl(file, maxDimension = 1600, quality = 0.84) {
@@ -220,11 +220,14 @@ export default function CustomizerDrawer({
       category: newListing.category,
       status: newListing.status || 'New Release',
       priceCr,
-      priceValue: newListing.priceUnit === 'POR' ? 0 : parseFloat(newListing.priceValue) || 0,
+      priceValue:
+        newListing.priceUnit === 'POR'
+          ? 0
+          : String(newListing.priceValue ?? '').trim() || 0,
       priceUnit: newListing.priceUnit,
       priceDisplay,
       bhk: newListing.bhk.trim() || '3-4 BHK',
-      sqft: Number(newListing.sqft) || 3000,
+      sqft: String(newListing.sqft || '').trim() || '3000',
       plotGaj: newListing.plotGaj.trim(),
       reraId: newListing.reraId.trim() || 'JDA / RERA Verified',
       mapUrl: newListing.mapUrl.trim(),
@@ -663,12 +666,12 @@ export default function CustomizerDrawer({
                       Price Value
                     </label>
                     <input
-                      type="number"
-                      step="0.05"
+                      type="text"
+                      inputMode="decimal"
                       disabled={newListing.priceUnit === 'POR'}
                       value={newListing.priceUnit === 'POR' ? '' : newListing.priceValue}
                       onChange={(e) => setNewListing({ ...newListing, priceValue: e.target.value })}
-                      placeholder={newListing.priceUnit === 'POR' ? 'On Request' : '6.50'}
+                      placeholder={newListing.priceUnit === 'POR' ? 'On Request' : '6.50 or 1.06-1.45'}
                       className="w-full rounded-lg px-2.5 py-2 text-xs outline-none disabled:opacity-50"
                       style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                     />
@@ -723,10 +726,10 @@ export default function CustomizerDrawer({
                       Built-Up (sq.ft.)
                     </label>
                     <input
-                      type="number"
+                      type="text"
                       value={newListing.sqft}
                       onChange={(e) => setNewListing({ ...newListing, sqft: e.target.value })}
-                      placeholder="4200"
+                      placeholder="e.g. 1415-2150 or 4200"
                       className="w-full rounded-lg px-2.5 py-2 text-xs outline-none"
                       style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                     />
@@ -985,8 +988,8 @@ export default function CustomizerDrawer({
                               Price
                             </label>
                             <input
-                              type="number"
-                              step="0.05"
+                              type="text"
+                              inputMode="decimal"
                               disabled={unit === 'POR'}
                               value={unit === 'POR' ? '' : val}
                               onChange={(e) => handleUpdateListingField(item.id, 'priceValue', e.target.value)}
@@ -1031,9 +1034,10 @@ export default function CustomizerDrawer({
                               Area (sq.ft.)
                             </label>
                             <input
-                              type="number"
-                              value={item.sqft}
+                              type="text"
+                              value={item.sqft ?? ''}
                               onChange={(e) => handleUpdateListingField(item.id, 'sqft', e.target.value)}
+                              placeholder="e.g. 1415-2150"
                               className="w-full rounded-lg px-2 py-1.5 outline-none"
                               style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
                             />

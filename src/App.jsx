@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { DEFAULT_SITE_CONFIG } from './config/siteConfig';
-import { applyThemeVariables } from './utils/themeUtils';
+import { applyThemeVariables, parseSqftNumber } from './utils/themeUtils';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import EnclavesSection from './components/EnclavesSection';
@@ -287,7 +287,7 @@ export default function App() {
       return [...list].sort((a, b) => (b.priceCr || 0) - (a.priceCr || 0));
     }
     if (filters.sortBy === 'sqft-desc') {
-      return [...list].sort((a, b) => (b.sqft || 0) - (a.sqft || 0));
+      return [...list].sort((a, b) => parseSqftNumber(b.sqft) - parseSqftNumber(a.sqft));
     }
     return [...list].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
   }, [config.listings, filters, savedIds]);

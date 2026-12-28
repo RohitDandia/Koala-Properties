@@ -1,6 +1,6 @@
 import React from 'react';
 import { X, Trash2, MessageCircle, Heart, MapPin, ArrowUpRight, Filter } from 'lucide-react';
-import { formatPropertyPrice } from '../utils/themeUtils';
+import { formatPropertyPrice, formatSqft } from '../utils/themeUtils';
 
 export default function SavedDrawer({
   isOpen,
@@ -220,7 +220,7 @@ export default function SavedDrawer({
                           <td className="p-3 font-semibold" style={{ color: 'var(--text-muted)' }}>Built-Up Area</td>
                           {savedProperties.map((p) => (
                             <td key={p.id} className="p-3">
-                              {p.sqft ? `${Number(p.sqft).toLocaleString('en-IN')} sq.ft.` : '—'}
+                              {formatSqft(p.sqft)}
                             </td>
                           ))}
                         </tr>
