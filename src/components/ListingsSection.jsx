@@ -13,6 +13,7 @@ export default function ListingsSection({
   studioUnlocked,
   onEditListing,
   onToggleSave,
+  onViewSite,
   onSelectProperty,
 }) {
   const { city, category, query, sortBy, savedOnly, availability, budget, bhkFilter } = filters;
@@ -226,6 +227,7 @@ export default function ListingsSection({
               studioUnlocked={studioUnlocked}
               onEditListing={onEditListing}
               onToggleSave={onToggleSave}
+              onViewSite={onViewSite}
               onSelect={onSelectProperty}
             />
           ))}

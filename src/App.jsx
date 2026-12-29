@@ -12,6 +12,7 @@ import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
 import SavedDrawer from './components/SavedDrawer';
+import SiteVideoModal from './components/SiteVideoModal';
 
 const STORAGE_KEY = 'koala_properties_jaipur_v8';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
@@ -104,6 +105,7 @@ export default function App() {
   });
   const [editingListingId, setEditingListingId] = useState(null);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [videoProperty, setVideoProperty] = useState(null);
 
   const [publishState, setPublishState] = useState('idle'); // 'idle' | 'publishing' | 'published'
   const [hasPendingLiveChanges, setHasPendingLiveChanges] = useState(false);
@@ -380,6 +382,7 @@ export default function App() {
             setCustomizerOpen(true);
           }}
           onToggleSave={handleToggleSave}
+          onViewSite={setVideoProperty}
           onSelectProperty={setSelectedProperty}
         />
 
@@ -409,6 +412,7 @@ export default function App() {
         formIntegration={config.formIntegration}
         isSaved={selectedProperty ? savedIds.includes(selectedProperty.id) : false}
         onToggleSave={handleToggleSave}
+        onViewSite={setVideoProperty}
         onClose={() => {
           setSelectedProperty(null);
           if (window.location.hash.startsWith('#residence=')) {
@@ -446,6 +450,11 @@ export default function App() {
         cloudAvailable={cloudAvailable}
         publishError={publishError}
         initialEditingListingId={editingListingId}
+      />
+
+      <SiteVideoModal
+        property={videoProperty}
+        onClose={() => setVideoProperty(null)}
       />
     </div>
   );

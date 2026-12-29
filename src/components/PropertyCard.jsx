@@ -1,6 +1,6 @@
 import React from 'react';
-import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil, Images, LandPlot } from 'lucide-react';
-import { formatPropertyPrice, getListingImages, formatSqft } from '../utils/themeUtils';
+import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil, Images, LandPlot, Play } from 'lucide-react';
+import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
 
 export default function PropertyCard({
   property,
@@ -8,10 +8,12 @@ export default function PropertyCard({
   studioUnlocked,
   onEditListing,
   onToggleSave,
+  onViewSite,
   onSelect,
 }) {
   const isSold = Boolean(property.isSold);
   const images = getListingImages(property);
+  const videos = getListingVideos(property);
   const coverImage = images[0];
 
   return (
@@ -186,6 +188,26 @@ export default function PropertyCard({
             </span>
           )}
         </div>
+
+        {videos.length > 0 && onViewSite && (
+          <div className="mt-3 pt-2.5 border-t flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewSite(property);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: 'var(--brand-primary)' }}
+            >
+              <Play className="h-3 w-3 fill-current" style={{ color: 'var(--brand-accent)' }} />
+              <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+            </button>
+            <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+              Site Video Walkthrough
+            </span>
+          </div>
+        )}
       </div>
     </article>
   );

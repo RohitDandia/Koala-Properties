@@ -22,8 +22,17 @@ import {
   Star,
   MessageCircle,
   PhoneCall,
+  Video,
+  Play,
 } from 'lucide-react';
-import { formatPropertyPrice, toPriceCr, getListingImages, formatSqft } from '../utils/themeUtils';
+import { upload as uploadToBlob } from '@vercel/blob/client';
+import {
+  formatPropertyPrice,
+  toPriceCr,
+  getListingImages,
+  getListingVideos,
+  formatSqft,
+} from '../utils/themeUtils';
 import { getLocalLeads } from '../utils/formService';
 
 async function compressImageToDataUrl(file, maxDimension = 1600, quality = 0.84) {
@@ -91,6 +100,34 @@ async function uploadImageAsset(file, cloudAvailable) {
   return { url: dataUrl };
 }
 
+async function uploadVideoAsset(file, cloudAvailable, onProgress) {
+  if (cloudAvailable) {
+    try {
+      const safeName = (file.name || 'site-video.mp4')
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .slice(-60);
+      const blob = await uploadToBlob(`koala/videos/${Date.now()}-${safeName}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload-video',
+        multipart: file.size > 5 * 1024 * 1024,
+        onUploadProgress: (evt) => {
+          if (onProgress && typeof evt?.percentage === 'number') {
+            onProgress(Math.round(evt.percentage));
+          }
+        },
+      });
+      if (blob?.url) return { url: blob.url };
+      return { error: 'Video upload did not return a URL.' };
+    } catch (err) {
+      return {
+        error: err?.message || 'Video upload to Vercel failed. Please use an MP4/MOV/WebM file under 500 MB.',
+      };
+    }
+  }
+
+  return { url: URL.createObjectURL(file) };
+}
+
 export default function CustomizerDrawer({
   isOpen,
   onClose,
@@ -111,6 +148,8 @@ export default function CustomizerDrawer({
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [studioSearch, setStudioSearch] = useState('');
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [uploadingVideos, setUploadingVideos] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
   const [leads, setLeads] = useState([]);
   const [loadingLeads, setLoadingLeads] = useState(false);
@@ -137,6 +176,7 @@ export default function CustomizerDrawer({
     mapUrl: '',
     isSold: false,
     images: [],
+    videos: [],
     description: '',
   });
 
@@ -197,6 +237,27 @@ export default function CustomizerDrawer({
     }
   };
 
+  const handleMultiVideoUpload = async (fileList, onUrls) => {
+    const files = Array.from(fileList || []);
+    if (files.length === 0) return;
+    setUploadingVideos(true);
+    setVideoProgress(0);
+    setUploadError('');
+    try {
+      const urls = [];
+      for (const file of files) {
+        setVideoProgress(0);
+        const result = await uploadVideoAsset(file, cloudAvailable, setVideoProgress);
+        if (result?.url) urls.push(result.url);
+        else if (result?.error) setUploadError(result.error);
+      }
+      if (urls.length > 0) onUrls(urls);
+    } finally {
+      setUploadingVideos(false);
+      setVideoProgress(0);
+    }
+  };
+
   const handleAddListing = (e) => {
     e.preventDefault();
     if (!newListing.title.trim()) return;
@@ -233,6 +294,7 @@ export default function CustomizerDrawer({
       mapUrl: newListing.mapUrl.trim(),
       image: gallery[0],
       images: gallery,
+      videos: Array.isArray(newListing.videos) ? newListing.videos : [],
       highlights: ['Private Viewing Available', 'JDA Patta & RERA Verified'],
       description:
         newListing.description.trim() ||
@@ -255,6 +317,7 @@ export default function CustomizerDrawer({
       reraId: '',
       mapUrl: '',
       images: [],
+      videos: [],
       description: '',
     });
   };
@@ -821,6 +884,66 @@ export default function CustomizerDrawer({
                   )}
                 </div>
 
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Site Videos (Select 1 or multiple · Hidden until &quot;View Site&quot; is clicked)
+                  </label>
+                  <label
+                    className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
+                    style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
+                  >
+                    {uploadingVideos ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--brand-accent)' }} />
+                    ) : (
+                      <Video className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                    )}
+                    <span>
+                      {uploadingVideos
+                        ? `Uploading site video${videoProgress > 0 ? ` (${videoProgress}%)` : '...'}`
+                        : `Upload Site Videos (${newListing.videos.length} selected)`}
+                    </span>
+                    <input
+                      type="file"
+                      accept="video/*"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        handleMultiVideoUpload(e.target.files, (urls) =>
+                          setNewListing((prev) => ({ ...prev, videos: [...prev.videos, ...urls] }))
+                        );
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  {newListing.videos.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {newListing.videos.map((url, idx) => (
+                        <div
+                          key={idx}
+                          className="relative flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium"
+                          style={{ backgroundColor: 'var(--surface-card)', borderColor: 'var(--border-subtle)' }}
+                        >
+                          <Play className="h-3 w-3 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                          <span>Site Video {idx + 1}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewListing((prev) => ({
+                                ...prev,
+                                videos: prev.videos.filter((_, i) => i !== idx),
+                              }))
+                            }
+                            className="rounded-full p-0.5 text-red-600 hover:bg-red-50 cursor-pointer"
+                            title="Remove video"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="submit"
                   className="flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold text-white cursor-pointer"
@@ -855,6 +978,7 @@ export default function CustomizerDrawer({
                 <div className="grid gap-3.5 md:grid-cols-2">
                   {filteredStudioListings.map((item) => {
                     const itemImages = getListingImages(item);
+                    const itemVideos = getListingVideos(item);
                     const realIdx = config.listings.findIndex((l) => l.id === item.id);
                     const unit = item.priceUnit || 'Cr';
                     const val = item.priceValue ?? item.priceCr ?? '';
@@ -1071,6 +1195,31 @@ export default function CustomizerDrawer({
                           />
                         </div>
 
+                        <div
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px]"
+                          style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                        >
+                          <div className="flex items-center gap-1.5 font-medium">
+                            <Video className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                            <span>Site Videos ({itemVideos.length})</span>
+                          </div>
+                          <label className="inline-flex items-center gap-1 font-semibold underline cursor-pointer" style={{ color: 'var(--brand-accent)' }}>
+                            <span>{uploadingVideos ? 'Uploading...' : '+ Upload Video'}</span>
+                            <input
+                              type="file"
+                              accept="video/*"
+                              multiple
+                              className="hidden"
+                              onChange={(e) => {
+                                handleMultiVideoUpload(e.target.files, (urls) =>
+                                  handleUpdateListingField(item.id, 'videos', [...itemVideos, ...urls])
+                                );
+                                e.target.value = '';
+                              }}
+                            />
+                          </label>
+                        </div>
+
                         {editingListingId === item.id && (
                           <div
                             className="mt-2 space-y-3 rounded-lg p-3.5 text-xs"
@@ -1274,6 +1423,70 @@ export default function CustomizerDrawer({
                                   </div>
                                 ))}
                               </div>
+                            </div>
+
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <label className="text-[10px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
+                                  Site Videos ({itemVideos.length}) · Shown via &quot;View Site&quot; button
+                                </label>
+                                <label className="text-[10px] font-semibold underline cursor-pointer" style={{ color: 'var(--brand-accent)' }}>
+                                  {uploadingVideos
+                                    ? `Uploading${videoProgress > 0 ? ` (${videoProgress}%)` : '...'}`
+                                    : '+ Add Videos'}
+                                  <input
+                                    type="file"
+                                    accept="video/*"
+                                    multiple
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      handleMultiVideoUpload(e.target.files, (urls) =>
+                                        handleUpdateListingField(item.id, 'videos', [...itemVideos, ...urls])
+                                      );
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                              {itemVideos.length === 0 ? (
+                                <div
+                                  className="rounded-lg px-3 py-2 text-[11px]"
+                                  style={{ backgroundColor: 'var(--surface-bg)', color: 'var(--text-muted)' }}
+                                >
+                                  No site videos uploaded yet. Upload 1 or more walkthrough videos to enable the &quot;View Site&quot; player button.
+                                </div>
+                              ) : (
+                                <div className="flex flex-wrap gap-2">
+                                  {itemVideos.map((vidUrl, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="relative w-32 overflow-hidden rounded-lg border"
+                                      style={{ borderColor: 'var(--border-subtle)', backgroundColor: '#101824' }}
+                                    >
+                                      <video
+                                        src={vidUrl}
+                                        muted
+                                        preload="metadata"
+                                        className="h-20 w-full object-cover opacity-85"
+                                      />
+                                      <span className="absolute bottom-1 left-1 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                                        Video {idx + 1}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const nextVids = itemVideos.filter((_, i) => i !== idx);
+                                          handleUpdateListingField(item.id, 'videos', nextVids);
+                                        }}
+                                        className="absolute right-1 top-1 rounded-full bg-black/75 p-0.5 text-white cursor-pointer"
+                                        title="Remove video"
+                                      >
+                                        <X className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
 
                             <label

@@ -81,6 +81,11 @@ export function getListingImages(property) {
   return property.image ? [property.image] : ['/images/jaipur-hero.jpg'];
 }
 
+export function getListingVideos(property) {
+  if (!property) return [];
+  return Array.isArray(property.videos) ? property.videos.filter(Boolean) : [];
+}
+
 export function formatSqft(sqft) {
   if (sqft === null || sqft === undefined || String(sqft).trim() === '') {
     return '—';

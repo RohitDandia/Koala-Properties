@@ -20,8 +20,9 @@ import {
   ExternalLink,
   LandPlot,
   BadgeCheck,
+  Play,
 } from 'lucide-react';
-import { formatPropertyPrice, getListingImages, formatSqft } from '../utils/themeUtils';
+import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function PropertyModal({
@@ -30,6 +31,7 @@ export default function PropertyModal({
   formIntegration,
   isSaved,
   onToggleSave,
+  onViewSite,
   onClose,
 }) {
   const [visitorName, setVisitorName] = useState('');
@@ -67,6 +69,7 @@ export default function PropertyModal({
   if (!property) return null;
 
   const images = getListingImages(property);
+  const videos = getListingVideos(property);
   const currentImage = images[activePhotoIndex] || images[0];
 
   const handleShare = async () => {
@@ -165,6 +168,18 @@ export default function PropertyModal({
           )}
 
           <div className="absolute right-4 top-4 flex items-center gap-2">
+            {videos.length > 0 && onViewSite && (
+              <button
+                type="button"
+                onClick={() => onViewSite(property)}
+                className="flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-95 cursor-pointer"
+                style={{ backgroundColor: 'var(--brand-primary)', border: '1px solid rgba(184, 151, 88, 0.55)' }}
+                aria-label="Watch site video"
+              >
+                <Play className="h-3.5 w-3.5 fill-current" style={{ color: 'var(--brand-accent)' }} />
+                <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleShare}
