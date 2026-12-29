@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Heart,
   ShieldCheck,
-  Calculator,
   PhoneCall,
   Share2,
   Check,
@@ -33,9 +32,6 @@ export default function PropertyModal({
   onToggleSave,
   onClose,
 }) {
-  const [downPaymentPct, setDownPaymentPct] = useState(25);
-  const [tenureYears, setTenureYears] = useState(20);
-  const [interestRate] = useState(8.5);
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
   const [visitorNote, setVisitorNote] = useState('');
@@ -72,19 +68,6 @@ export default function PropertyModal({
 
   const images = getListingImages(property);
   const currentImage = images[activePhotoIndex] || images[0];
-
-  const priceNum = Number(property.priceCr) || 0;
-  const hasNumericPrice = priceNum > 0 && property.priceUnit !== 'POR';
-  const loanCr = priceNum * (1 - downPaymentPct / 100);
-  const loanInr = loanCr * 10000000;
-  const monthlyRate = interestRate / 12 / 100;
-  const months = tenureYears * 12;
-  const emiInr =
-    hasNumericPrice
-      ? (loanInr * monthlyRate * Math.pow(1 + monthlyRate, months)) /
-        (Math.pow(1 + monthlyRate, months) - 1)
-      : 0;
-  const emiLakhs = (emiInr / 100000).toFixed(2);
 
   const handleShare = async () => {
     const shareUrl = `${window.location.origin}${window.location.pathname}#residence=${property.id}`;
@@ -373,69 +356,6 @@ export default function PropertyModal({
                       <span>{item}</span>
                     </div>
                   ))}
-                </div>
-              </div>
-            )}
-
-            {/* Quick INR EMI Estimator */}
-            {hasNumericPrice && (
-              <div
-                className="rounded-xl p-5"
-                style={{
-                  backgroundColor: 'var(--surface-bg)',
-                  border: '1px solid var(--border-subtle)',
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Calculator className="h-4 w-4" style={{ color: 'var(--brand-accent)' }} />
-                    <span className="text-sm font-semibold">Indicative Financing Estimator</span>
-                  </div>
-                  <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                    @ {interestRate}% p.a.
-                  </span>
-                </div>
-
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <div className="flex justify-between text-xs font-medium">
-                      <span>Down Payment</span>
-                      <span>{downPaymentPct}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="15"
-                      max="60"
-                      step="5"
-                      value={downPaymentPct}
-                      onChange={(e) => setDownPaymentPct(Number(e.target.value))}
-                      className="mt-2 w-full accent-[var(--brand-accent)]"
-                    />
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs font-medium">
-                      <span>Loan Tenure</span>
-                      <span>{tenureYears} yrs</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="5"
-                      max="30"
-                      step="5"
-                      value={tenureYears}
-                      onChange={(e) => setTenureYears(Number(e.target.value))}
-                      className="mt-2 w-full accent-[var(--brand-accent)]"
-                    />
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t pt-3" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Est. Monthly Outlay ({loanCr >= 1 ? `₹${loanCr.toFixed(2)} Cr` : `₹${Math.round(loanCr * 100)} L`} Loan)
-                  </span>
-                  <span className="font-display text-2xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
-                    ₹{emiLakhs} L / mo
-                  </span>
                 </div>
               </div>
             )}
