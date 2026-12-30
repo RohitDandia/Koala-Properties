@@ -368,11 +368,6 @@ export default function App() {
           onQuickSearch={handleQuickSearch}
         />
 
-        <EnclavesSection
-          enclaves={config.enclaves}
-          onSelectLocality={handleSelectLocality}
-        />
-
         <ListingsSection
           listings={filteredListings}
           cities={cities}
@@ -390,6 +385,11 @@ export default function App() {
           onViewSite={setVideoProperty}
           onViewBrochure={setBrochureProperty}
           onSelectProperty={setSelectedProperty}
+        />
+
+        <EnclavesSection
+          enclaves={config.enclaves}
+          onSelectLocality={handleSelectLocality}
         />
 
         <AboutSection about={config.about} brand={config.brand} />
