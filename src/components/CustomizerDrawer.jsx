@@ -1107,7 +1107,7 @@ export default function CustomizerDrawer({
 
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Property Brochure (PDF · Opens page-turning flipbook reader)
+                    Property Brochure (PDF · Opens scrollable PDF reader)
                   </label>
                   <div className="flex flex-wrap items-center gap-2">
                     <label
