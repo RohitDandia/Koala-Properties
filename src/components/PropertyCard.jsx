@@ -1,5 +1,17 @@
-import React from 'react';
-import { BedDouble, Maximize2, MapPin, Heart, ArrowUpRight, Pencil, Images, LandPlot, Play } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import {
+  BedDouble,
+  Maximize2,
+  MapPin,
+  Heart,
+  ArrowUpRight,
+  Pencil,
+  Images,
+  LandPlot,
+  Play,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
 
 export default function PropertyCard({
@@ -15,20 +27,58 @@ export default function PropertyCard({
   const images = getListingImages(property);
   const videos = getListingVideos(property);
   const coverImage = images[0];
+  const hasCarousel = images.length > 1;
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  useEffect(() => {
+    if (activeSlide >= images.length) {
+      setActiveSlide(0);
+    }
+  }, [images.length, activeSlide]);
+
+  useEffect(() => {
+    if (!hasCarousel || isHovered) return undefined;
+    const timer = setInterval(() => {
+      setActiveSlide((prev) => (prev + 1) % images.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [hasCarousel, isHovered, images.length]);
 
   return (
     <article
       className="card-surface group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       onClick={() => onSelect(property)}
     >
       <div className="relative aspect-[4/3] overflow-hidden">
-        <img
-          src={coverImage}
-          alt={property.title}
-          className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
-            isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
-          }`}
-        />
+        {hasCarousel ? (
+          <div
+            className="flex h-full w-full transition-transform duration-700 ease-out"
+            style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+          >
+            {images.map((imgUrl, idx) => (
+              <img
+                key={`${imgUrl}-${idx}`}
+                src={imgUrl}
+                alt={`${property.title} photo ${idx + 1}`}
+                className={`h-full w-full shrink-0 object-cover transition-transform duration-500 group-hover:scale-105 ${
+                  isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
+                }`}
+              />
+            ))}
+          </div>
+        ) : (
+          <img
+            src={coverImage}
+            alt={property.title}
+            className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+              isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
+            }`}
+          />
+        )}
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -36,6 +86,49 @@ export default function PropertyCard({
               'linear-gradient(180deg, rgba(16,24,36,0.34) 0%, transparent 42%, rgba(16,24,36,0.62) 100%)',
           }}
         />
+
+        {hasCarousel && (
+          <>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveSlide((prev) => (prev - 1 + images.length) % images.length);
+              }}
+              aria-label="Previous property image"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100 hover:bg-black/75 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveSlide((prev) => (prev + 1) % images.length);
+              }}
+              aria-label="Next property image"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full bg-black/55 text-white opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100 hover:bg-black/75 cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+            <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5">
+              {images.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveSlide(idx);
+                  }}
+                  aria-label={`View photo ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                    activeSlide === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        )}
 
         <div className="absolute left-3.5 top-3.5 right-20 flex flex-wrap items-center gap-1.5">
           {isSold ? (
@@ -124,7 +217,7 @@ export default function PropertyCard({
             {images.length > 1 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
                 <Images className="h-3 w-3" />
-                {images.length}
+                {activeSlide + 1}/{images.length}
               </span>
             )}
             <span
