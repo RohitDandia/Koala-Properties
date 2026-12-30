@@ -57,9 +57,9 @@ export const FONT_PAIRINGS = [
   {
     id: 'signature',
     name: 'Signature Editorial',
-    display: '"Cormorant Garamond", Georgia, serif',
+    display: '"Fraunces", Georgia, serif',
     body: '"Plus Jakarta Sans", system-ui, sans-serif',
-    preview: 'Cormorant + Jakarta',
+    preview: 'Fraunces + Plus Jakarta Sans',
   },
   {
     id: 'classic',

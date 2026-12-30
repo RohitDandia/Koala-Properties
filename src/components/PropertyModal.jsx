@@ -272,7 +272,7 @@ export default function PropertyModal({
               <div className="text-[11px] uppercase tracking-widest text-white/75">
                 {property.isSold ? 'Closed Price' : 'Guide Price'}
               </div>
-              <div className="font-display text-3xl font-semibold" style={{ color: 'var(--brand-accent)' }}>
+              <div className="font-body text-2xl sm:text-3xl font-bold tracking-tight tabular-nums" style={{ color: 'var(--brand-accent)' }}>
                 {property.priceDisplay || formatPropertyPrice(property)}
               </div>
             </div>

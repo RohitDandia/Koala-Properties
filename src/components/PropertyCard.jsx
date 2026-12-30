@@ -205,7 +205,7 @@ export default function PropertyCard({
               {isSold ? 'Closed Price' : 'Guide Price'}
             </div>
             <div className="flex items-baseline gap-2">
-              <span className={`font-display text-2xl font-semibold tracking-tight ${isSold ? 'text-white/90' : ''}`}>
+              <span className={`font-body text-xl font-bold tracking-tight tabular-nums ${isSold ? 'text-white/90' : ''}`}>
                 {property.priceDisplay || formatPropertyPrice(property)}
               </span>
               {isSold && (

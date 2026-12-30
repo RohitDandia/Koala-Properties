@@ -232,7 +232,7 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
               {config.hero.stats.map((stat, idx) => (
                 <div key={idx} className="text-center sm:text-left">
                   <div
-                    className="font-display text-2xl font-semibold"
+                    className="font-body text-xl font-bold tracking-tight tabular-nums"
                     style={{ color: 'var(--brand-accent)' }}
                   >
                     {stat.value}
