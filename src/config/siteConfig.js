@@ -101,7 +101,7 @@ export const DEFAULT_SITE_CONFIG = {
   },
   formIntegration: {
     provider: 'web3forms', // 'web3forms' | 'formspree' | 'direct'
-    web3formsAccessKey: '', // Paste your free key from https://web3forms.com
+    web3formsAccessKey: 'e27a3300-b5f4-4f96-92d9-3ee894ddb2f4',
     formspreeEndpoint: '', // Or paste your Formspree endpoint e.g. https://formspree.io/f/xxxxxx
   },
   hero: {

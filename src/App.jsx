@@ -28,6 +28,9 @@ function mergeConfig(parsed) {
     formIntegration: {
       ...DEFAULT_SITE_CONFIG.formIntegration,
       ...parsed.formIntegration,
+      web3formsAccessKey:
+        parsed.formIntegration?.web3formsAccessKey?.trim() ||
+        DEFAULT_SITE_CONFIG.formIntegration.web3formsAccessKey,
     },
     hero: { ...DEFAULT_SITE_CONFIG.hero, ...parsed.hero },
     enclaves: Array.isArray(parsed.enclaves)
