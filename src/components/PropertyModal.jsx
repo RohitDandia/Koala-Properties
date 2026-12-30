@@ -21,6 +21,7 @@ import {
   LandPlot,
   BadgeCheck,
   Play,
+  BookOpen,
 } from 'lucide-react';
 import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
 import { submitLeadInquiry } from '../utils/formService';
@@ -32,6 +33,7 @@ export default function PropertyModal({
   isSaved,
   onToggleSave,
   onViewSite,
+  onViewBrochure,
   onClose,
 }) {
   const [visitorName, setVisitorName] = useState('');
@@ -178,6 +180,17 @@ export default function PropertyModal({
               >
                 <Play className="h-3.5 w-3.5 fill-current" style={{ color: 'var(--brand-accent)' }} />
                 <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+              </button>
+            )}
+            {property.brochureUrl && onViewBrochure && (
+              <button
+                type="button"
+                onClick={() => onViewBrochure(property)}
+                className="flex h-10 items-center gap-1.5 rounded-full bg-white/95 px-4 text-xs font-semibold text-[#101824] shadow-md transition-opacity hover:opacity-95 cursor-pointer"
+                aria-label="Open PDF brochure"
+              >
+                <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                <span>Brochure</span>
               </button>
             )}
             <button

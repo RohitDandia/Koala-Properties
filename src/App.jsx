@@ -13,6 +13,7 @@ import PropertyModal from './components/PropertyModal';
 import CustomizerDrawer from './components/CustomizerDrawer';
 import SavedDrawer from './components/SavedDrawer';
 import SiteVideoModal from './components/SiteVideoModal';
+import BrochureReaderModal from './components/BrochureReaderModal';
 
 const STORAGE_KEY = 'koala_properties_jaipur_v8';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
@@ -106,6 +107,7 @@ export default function App() {
   const [editingListingId, setEditingListingId] = useState(null);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
   const [videoProperty, setVideoProperty] = useState(null);
+  const [brochureProperty, setBrochureProperty] = useState(null);
 
   const [publishState, setPublishState] = useState('idle'); // 'idle' | 'publishing' | 'published'
   const [hasPendingLiveChanges, setHasPendingLiveChanges] = useState(false);
@@ -383,6 +385,7 @@ export default function App() {
           }}
           onToggleSave={handleToggleSave}
           onViewSite={setVideoProperty}
+          onViewBrochure={setBrochureProperty}
           onSelectProperty={setSelectedProperty}
         />
 
@@ -413,6 +416,7 @@ export default function App() {
         isSaved={selectedProperty ? savedIds.includes(selectedProperty.id) : false}
         onToggleSave={handleToggleSave}
         onViewSite={setVideoProperty}
+        onViewBrochure={setBrochureProperty}
         onClose={() => {
           setSelectedProperty(null);
           if (window.location.hash.startsWith('#residence=')) {
@@ -455,6 +459,11 @@ export default function App() {
       <SiteVideoModal
         property={videoProperty}
         onClose={() => setVideoProperty(null)}
+      />
+
+      <BrochureReaderModal
+        property={brochureProperty}
+        onClose={() => setBrochureProperty(null)}
       />
     </div>
   );

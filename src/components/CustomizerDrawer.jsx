@@ -26,6 +26,7 @@ import {
   PhoneCall,
   Video,
   Play,
+  BookOpen,
 } from 'lucide-react';
 import { upload as uploadToBlob } from '@vercel/blob/client';
 import {
@@ -102,15 +103,15 @@ async function uploadImageAsset(file, cloudAvailable) {
   return { url: dataUrl };
 }
 
-async function uploadVideoAsset(file, cloudAvailable, onProgress) {
+async function uploadBlobClientAsset(file, { folder, fallbackName, handleUploadUrl, failMessage, cloudAvailable, onProgress }) {
   if (cloudAvailable) {
     try {
-      const safeName = (file.name || 'site-video.mp4')
+      const safeName = (file.name || fallbackName)
         .replace(/[^a-zA-Z0-9._-]/g, '_')
         .slice(-60);
-      const blob = await uploadToBlob(`koala/videos/${Date.now()}-${safeName}`, file, {
+      const blob = await uploadToBlob(`${folder}/${Date.now()}-${safeName}`, file, {
         access: 'public',
-        handleUploadUrl: '/api/upload-video',
+        handleUploadUrl,
         multipart: file.size > 5 * 1024 * 1024,
         onUploadProgress: (evt) => {
           if (onProgress && typeof evt?.percentage === 'number') {
@@ -118,16 +119,14 @@ async function uploadVideoAsset(file, cloudAvailable, onProgress) {
           }
         },
       });
-      if (blob?.url) return { url: blob.url };
-      return { error: 'Video upload did not return a URL.' };
+      if (blob?.url) return { url: blob.url, name: file.name };
+      return { error: 'Upload did not return a file URL.' };
     } catch (err) {
-      return {
-        error: err?.message || 'Video upload to Vercel failed. Please use an MP4/MOV/WebM file under 500 MB.',
-      };
+      return { error: err?.message || failMessage };
     }
   }
 
-  return { url: URL.createObjectURL(file) };
+  return { url: URL.createObjectURL(file), name: file.name };
 }
 
 function moveArrayItem(list, fromIndex, toIndex) {
@@ -295,6 +294,8 @@ export default function CustomizerDrawer({
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [uploadingVideos, setUploadingVideos] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
+  const [uploadingBrochure, setUploadingBrochure] = useState(false);
+  const [brochureProgress, setBrochureProgress] = useState(0);
   const [uploadError, setUploadError] = useState('');
   const [leads, setLeads] = useState([]);
   const [loadingLeads, setLoadingLeads] = useState(false);
@@ -322,6 +323,8 @@ export default function CustomizerDrawer({
     isSold: false,
     images: [],
     videos: [],
+    brochureUrl: '',
+    brochureName: '',
     description: '',
   });
 
@@ -392,7 +395,14 @@ export default function CustomizerDrawer({
       const urls = [];
       for (const file of files) {
         setVideoProgress(0);
-        const result = await uploadVideoAsset(file, cloudAvailable, setVideoProgress);
+        const result = await uploadBlobClientAsset(file, {
+          folder: 'koala/videos',
+          fallbackName: 'site-video.mp4',
+          handleUploadUrl: '/api/upload-video',
+          failMessage: 'Video upload to Vercel failed. Please use an MP4/MOV/WebM file under 500 MB.',
+          cloudAvailable,
+          onProgress: setVideoProgress,
+        });
         if (result?.url) urls.push(result.url);
         else if (result?.error) setUploadError(result.error);
       }
@@ -400,6 +410,28 @@ export default function CustomizerDrawer({
     } finally {
       setUploadingVideos(false);
       setVideoProgress(0);
+    }
+  };
+
+  const handleBrochureUpload = async (file, onDone) => {
+    if (!file) return;
+    setUploadingBrochure(true);
+    setBrochureProgress(0);
+    setUploadError('');
+    try {
+      const result = await uploadBlobClientAsset(file, {
+        folder: 'koala/brochures',
+        fallbackName: 'property-brochure.pdf',
+        handleUploadUrl: '/api/upload-brochure',
+        failMessage: 'PDF brochure upload failed. Please upload a PDF under 200 MB.',
+        cloudAvailable,
+        onProgress: setBrochureProgress,
+      });
+      if (result?.url) onDone({ url: result.url, name: result.name || file.name });
+      else if (result?.error) setUploadError(result.error);
+    } finally {
+      setUploadingBrochure(false);
+      setBrochureProgress(0);
     }
   };
 
@@ -440,6 +472,8 @@ export default function CustomizerDrawer({
       image: gallery[0],
       images: gallery,
       videos: Array.isArray(newListing.videos) ? newListing.videos : [],
+      brochureUrl: newListing.brochureUrl || '',
+      brochureName: newListing.brochureName || '',
       highlights: ['Private Viewing Available', 'JDA Patta & RERA Verified'],
       description:
         newListing.description.trim() ||
@@ -463,6 +497,8 @@ export default function CustomizerDrawer({
       mapUrl: '',
       images: [],
       videos: [],
+      brochureUrl: '',
+      brochureName: '',
       description: '',
     });
   };
@@ -1069,6 +1105,53 @@ export default function CustomizerDrawer({
                   )}
                 </div>
 
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
+                    Property Brochure (PDF · Opens page-turning flipbook reader)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      className="flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
+                      style={{ backgroundColor: 'var(--surface-card)', border: '1px dashed var(--brand-accent)' }}
+                    >
+                      {uploadingBrochure ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--brand-accent)' }} />
+                      ) : (
+                        <BookOpen className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                      )}
+                      <span className="truncate">
+                        {uploadingBrochure
+                          ? `Uploading Brochure PDF${brochureProgress > 0 ? ` (${brochureProgress}%)` : '...'}`
+                          : newListing.brochureName || (newListing.brochureUrl ? 'Brochure PDF Attached' : 'Upload Brochure PDF')}
+                      </span>
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleBrochureUpload(e.target.files?.[0], ({ url, name }) =>
+                            setNewListing((prev) => ({ ...prev, brochureUrl: url, brochureName: name }))
+                          );
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {newListing.brochureUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNewListing((prev) => ({ ...prev, brochureUrl: '', brochureName: '' }))
+                        }
+                        className="rounded-lg border px-2.5 py-2 text-xs text-red-600 hover:bg-red-50 cursor-pointer"
+                        style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--surface-card)' }}
+                        title="Remove brochure"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+
                 <button
                   type="submit"
                   className="flex w-full items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-semibold text-white cursor-pointer"
@@ -1343,6 +1426,58 @@ export default function CustomizerDrawer({
                               }}
                             />
                           </label>
+                        </div>
+
+                        <div
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[11px]"
+                          style={{ backgroundColor: 'var(--surface-card)', border: '1px solid var(--border-subtle)' }}
+                        >
+                          <div className="flex min-w-0 items-center gap-1.5 font-medium">
+                            <BookOpen className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
+                            <span className="truncate">
+                              Brochure: {item.brochureUrl ? (item.brochureName || 'PDF Attached') : 'None'}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <label className="inline-flex items-center gap-1 font-semibold underline cursor-pointer" style={{ color: 'var(--brand-accent)' }}>
+                              <span>
+                                {uploadingBrochure
+                                  ? `Uploading${brochureProgress > 0 ? ` (${brochureProgress}%)` : '...'}`
+                                  : item.brochureUrl
+                                  ? 'Replace PDF'
+                                  : '+ Upload Brochure'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="application/pdf,.pdf"
+                                className="hidden"
+                                onChange={(e) => {
+                                  handleBrochureUpload(e.target.files?.[0], ({ url, name }) => {
+                                    const updated = config.listings.map((l) =>
+                                      l.id === item.id ? { ...l, brochureUrl: url, brochureName: name } : l
+                                    );
+                                    onUpdateConfig({ ...config, listings: updated });
+                                  });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            {item.brochureUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const updated = config.listings.map((l) =>
+                                    l.id === item.id ? { ...l, brochureUrl: '', brochureName: '' } : l
+                                  );
+                                  onUpdateConfig({ ...config, listings: updated });
+                                }}
+                                className="text-red-500 hover:text-red-700 cursor-pointer"
+                                title="Remove brochure"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {editingListingId === item.id && (

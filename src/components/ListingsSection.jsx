@@ -14,6 +14,7 @@ export default function ListingsSection({
   onEditListing,
   onToggleSave,
   onViewSite,
+  onViewBrochure,
   onSelectProperty,
 }) {
   const { city, category, query, sortBy, savedOnly, availability, budget, bhkFilter } = filters;
@@ -228,6 +229,7 @@ export default function ListingsSection({
               onEditListing={onEditListing}
               onToggleSave={onToggleSave}
               onViewSite={onViewSite}
+              onViewBrochure={onViewBrochure}
               onSelect={onSelectProperty}
             />
           ))}

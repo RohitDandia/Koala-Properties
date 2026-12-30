@@ -11,6 +11,8 @@
   "dependencies": {
     "@vercel/blob": "^3.0.1",
     "lucide-react": "^0.511.0",
+    "page-flip": "^2.0.7",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },

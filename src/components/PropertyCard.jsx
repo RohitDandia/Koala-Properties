@@ -9,6 +9,7 @@ import {
   Images,
   LandPlot,
   Play,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function PropertyCard({
   onEditListing,
   onToggleSave,
   onViewSite,
+  onViewBrochure,
   onSelect,
 }) {
   const isSold = Boolean(property.isSold);
@@ -282,23 +284,43 @@ export default function PropertyCard({
           )}
         </div>
 
-        {videos.length > 0 && onViewSite && (
-          <div className="mt-3 pt-2.5 border-t flex items-center justify-between" style={{ borderColor: 'var(--border-subtle)' }}>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onViewSite(property);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
-              style={{ backgroundColor: 'var(--brand-primary)' }}
-            >
-              <Play className="h-3 w-3 fill-current" style={{ color: 'var(--brand-accent)' }} />
-              <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
-            </button>
-            <span className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
-              Site Video Walkthrough
-            </span>
+        {((videos.length > 0 && onViewSite) || (property.brochureUrl && onViewBrochure)) && (
+          <div className="mt-3 pt-2.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+            {videos.length > 0 && onViewSite ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewSite(property);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+                style={{ backgroundColor: 'var(--brand-primary)' }}
+              >
+                <Play className="h-3 w-3 fill-current" style={{ color: 'var(--brand-accent)' }} />
+                <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+              </button>
+            ) : (
+              <span />
+            )}
+
+            {property.brochureUrl && onViewBrochure && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewBrochure(property);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors hover:bg-black/5 cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--surface-bg)',
+                  border: '1px solid var(--brand-accent)',
+                  color: 'var(--text-main)',
+                }}
+              >
+                <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                <span>Brochure</span>
+              </button>
+            )}
           </div>
         )}
       </div>
