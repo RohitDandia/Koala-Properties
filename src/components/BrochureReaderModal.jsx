@@ -8,6 +8,8 @@ import {
   MapPin,
   ZoomIn,
   ZoomOut,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { safeHttpUrl } from '../utils/themeUtils';
 
@@ -18,6 +20,7 @@ function LazyPdfPage({
   pdfDoc,
   objectUrl,
   aspectRatio,
+  zoom,
   title,
   onRegisterRender,
 }) {
@@ -37,24 +40,31 @@ function LazyPdfPage({
           onRegisterRender(pageNum);
         }
       },
-      { rootMargin: '650px 0px' }
+      { rootMargin: '150px 900px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [pageNum, pdfDoc, objectUrl, onRegisterRender]);
 
+  const safeRatio = aspectRatio && aspectRatio > 0 ? aspectRatio : 1.35;
+  const cardWidth = `calc(min(84vw, 940px, 68vh * ${safeRatio}) * ${zoom})`;
+
   return (
     <div
       ref={hostRef}
       data-pdf-page={pageNum}
-      className="w-full overflow-hidden rounded-lg bg-white shadow-xl"
-      style={!objectUrl ? { aspectRatio: String(aspectRatio || 0.72) } : undefined}
+      className="relative shrink-0 snap-center overflow-hidden rounded-xl bg-white shadow-2xl transition-[width] duration-150"
+      style={{
+        width: cardWidth,
+        aspectRatio: String(safeRatio),
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
+      }}
     >
       {objectUrl ? (
         <img
           src={objectUrl}
           alt={`${title} brochure page ${pageNum}`}
-          className="block w-full h-auto"
+          className="block h-full w-full object-contain"
           decoding="async"
           draggable={false}
         />
@@ -85,14 +95,30 @@ export default function BrochureReaderModal({ property, onClose }) {
 
   const brochureUrl = safeHttpUrl(property?.brochureUrl, '');
 
+  const scrollToPage = useCallback(
+    (targetPage) => {
+      const container = scrollContainerRef.current;
+      if (!container || totalPages <= 0) return;
+      const clamped = Math.max(1, Math.min(totalPages, targetPage));
+      const el = container.querySelector(`[data-pdf-page="${clamped}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        setActivePage(clamped);
+      }
+    },
+    [totalPages]
+  );
+
   useEffect(() => {
     if (!property || !brochureUrl) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') scrollToPage(activePage + 1);
+      if (e.key === 'ArrowLeft') scrollToPage(activePage - 1);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [property, brochureUrl, onClose]);
+  }, [property, brochureUrl, onClose, activePage, scrollToPage]);
 
   useEffect(() => {
     const urlsRef = objectUrlsRef;
@@ -207,17 +233,29 @@ export default function BrochureReaderModal({ property, onClose }) {
     const container = scrollContainerRef.current;
     if (!container || totalPages === 0) return;
     const children = container.querySelectorAll('[data-pdf-page]');
-    const containerTop = container.getBoundingClientRect().top;
+    const rect = container.getBoundingClientRect();
+    const containerCenter = rect.left + rect.width / 2;
     let closestPage = 1;
     let minDistance = Infinity;
     children.forEach((el) => {
-      const dist = Math.abs(el.getBoundingClientRect().top - containerTop - 24);
+      const childRect = el.getBoundingClientRect();
+      const childCenter = childRect.left + childRect.width / 2;
+      const dist = Math.abs(childCenter - containerCenter);
       if (dist < minDistance) {
         minDistance = dist;
         closestPage = Number(el.getAttribute('data-pdf-page')) || 1;
       }
     });
     setActivePage(closestPage);
+  };
+
+  const handleWheel = (e) => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    if (zoom <= 1 && Math.abs(e.deltaY) > Math.abs(e.deltaX) && e.deltaY !== 0) {
+      e.preventDefault();
+      container.scrollLeft += e.deltaY;
+    }
   };
 
   if (!property || !brochureUrl) return null;
@@ -231,7 +269,7 @@ export default function BrochureReaderModal({ property, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-label={`${property.title} brochure reader`}
-        className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl shadow-2xl"
+        className="flex max-h-[94vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl shadow-2xl"
         style={{
           backgroundColor: '#101824',
           border: '1px solid rgba(184, 151, 88, 0.35)',
@@ -301,22 +339,17 @@ export default function BrochureReaderModal({ property, onClose }) {
           </div>
         </div>
 
-        <div
-          ref={scrollContainerRef}
-          onScroll={handleScroll}
-          onContextMenu={(e) => e.preventDefault()}
-          className="flex-1 overflow-auto bg-[#0C131D] p-4 sm:p-6 select-none"
-        >
+        <div className="relative flex-1 overflow-hidden bg-[#0C131D]">
           {loading && (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <Loader2 className="h-9 w-9 animate-spin" style={{ color: '#B89758' }} />
               <div className="font-display text-xl text-white">Opening Brochure...</div>
-              <p className="text-xs text-white/60">Preparing pages for smooth scrolling</p>
+              <p className="text-xs text-white/60">Preparing pages for smooth horizontal reading</p>
             </div>
           )}
 
           {!loading && errorMsg && (
-            <div className="mx-auto max-w-4xl space-y-3">
+            <div className="mx-auto max-w-4xl space-y-3 p-4 sm:p-6">
               <div className="rounded-xl border border-amber-500/30 bg-amber-950/40 px-4 py-3 text-xs text-amber-200">
                 Direct viewer fallback ({errorMsg})
               </div>
@@ -329,24 +362,86 @@ export default function BrochureReaderModal({ property, onClose }) {
           )}
 
           {!loading && !errorMsg && totalPages > 0 && (
-            <div
-              className="mx-auto flex flex-col items-center gap-4 transition-all duration-150"
-              style={{ width: `${Math.round(zoom * 100)}%`, maxWidth: zoom > 1 ? 'none' : '56rem' }}
-            >
-              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                <LazyPdfPage
-                  key={pageNum}
-                  pageNum={pageNum}
-                  pdfDoc={pdfDoc}
-                  objectUrl={pageUrls[pageNum]}
-                  aspectRatio={aspectRatio}
-                  title={property.title}
-                  onRegisterRender={triggerPageRender}
-                />
-              ))}
-            </div>
+            <>
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleScroll}
+                onWheel={handleWheel}
+                onContextMenu={(e) => e.preventDefault()}
+                className={`no-scrollbar flex h-full w-full gap-5 sm:gap-7 overflow-x-auto px-6 sm:px-14 py-5 select-none ${
+                  zoom <= 1
+                    ? 'items-center overflow-y-hidden snap-x snap-mandatory'
+                    : 'items-start overflow-y-auto'
+                }`}
+              >
+                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
+                  <LazyPdfPage
+                    key={pageNum}
+                    pageNum={pageNum}
+                    pdfDoc={pdfDoc}
+                    objectUrl={pageUrls[pageNum]}
+                    aspectRatio={aspectRatio}
+                    zoom={zoom}
+                    title={property.title}
+                    onRegisterRender={triggerPageRender}
+                  />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => scrollToPage(activePage - 1)}
+                    disabled={activePage <= 1}
+                    aria-label="Previous brochure page"
+                    className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm border border-white/15 transition-all hover:bg-black/80 disabled:opacity-25 cursor-pointer"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToPage(activePage + 1)}
+                    disabled={activePage >= totalPages}
+                    aria-label="Next brochure page"
+                    className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm border border-white/15 transition-all hover:bg-black/80 disabled:opacity-25 cursor-pointer"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </>
           )}
         </div>
+
+        {!loading && !errorMsg && totalPages > 1 && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5 text-xs"
+            style={{ borderColor: 'rgba(255, 255, 255, 0.1)', backgroundColor: '#101824' }}
+          >
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+              {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => {
+                const isActive = pageNum === activePage;
+                return (
+                  <button
+                    key={pageNum}
+                    type="button"
+                    onClick={() => scrollToPage(pageNum)}
+                    aria-label={`Go to page ${pageNum}`}
+                    className="h-2 rounded-full transition-all cursor-pointer shrink-0"
+                    style={{
+                      width: isActive ? '1.5rem' : '0.45rem',
+                      backgroundColor: isActive ? '#B89758' : 'rgba(255, 255, 255, 0.25)',
+                    }}
+                  />
+                );
+              })}
+            </div>
+            <span className="text-[11px] text-white/55">
+              Swipe, scroll, or use ← / → keys · Page {activePage} of {totalPages}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );
