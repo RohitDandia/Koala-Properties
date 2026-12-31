@@ -63,7 +63,17 @@ export function mergeConfig(parsed) {
         }))
       : DEFAULT_SITE_CONFIG.enclaves,
     about: { ...DEFAULT_SITE_CONFIG.about, ...parsed.about },
-    contact: { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact },
+    contact: (() => {
+      const mergedContact = { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact };
+      if (
+        typeof mergedContact.address === 'string' &&
+        mergedContact.address.trim().toLowerCase() ===
+          'house no. 201, thakur residency, kesar vihar, sawai gaitor, jagatpura, jaipur, rajasthan, india'
+      ) {
+        mergedContact.address = DEFAULT_SITE_CONFIG.contact.address;
+      }
+      return mergedContact;
+    })(),
     localities: Array.isArray(parsed.localities)
       ? parsed.localities
       : DEFAULT_SITE_CONFIG.localities,
