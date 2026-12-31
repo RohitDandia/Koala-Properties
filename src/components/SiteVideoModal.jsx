@@ -27,7 +27,7 @@ export default function SiteVideoModal({ property, onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`${property.title} site video player`}
+        aria-label={`${property.title} 360° virtual tour player`}
         className="w-full max-w-4xl overflow-hidden rounded-2xl shadow-2xl"
         style={{
           backgroundColor: '#101824',
@@ -43,7 +43,7 @@ export default function SiteVideoModal({ property, onClose }) {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em]" style={{ color: '#B89758' }}>
               <Play className="h-3 w-3 fill-current" />
-              <span>Site Walkthrough Player · {activeIndex + 1} of {videos.length}</span>
+              <span>360° Virtual Tour · {activeIndex + 1} of {videos.length}</span>
             </div>
             <h3 className="mt-0.5 truncate font-display text-xl sm:text-2xl font-semibold text-white">
               {property.title}

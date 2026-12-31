@@ -178,10 +178,10 @@ export default function PropertyModal({
                 onClick={() => onViewSite(property)}
                 className="flex h-10 items-center gap-1.5 rounded-full px-4 text-xs font-semibold text-white shadow-md transition-opacity hover:opacity-95 cursor-pointer"
                 style={{ backgroundColor: 'var(--brand-primary)', border: '1px solid rgba(184, 151, 88, 0.55)' }}
-                aria-label="Watch site video"
+                aria-label="Experience 360° Virtual Tour"
               >
                 <Play className="h-3.5 w-3.5 fill-current" style={{ color: 'var(--brand-accent)' }} />
-                <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+                <span>Experience 360° Virtual Tour{videos.length > 1 ? ` (${videos.length})` : ''}</span>
               </button>
             )}
             {safeBrochureUrl && onViewBrochure && (

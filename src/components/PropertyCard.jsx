@@ -321,7 +321,7 @@ export default function PropertyCard({
         </div>
 
         {((videos.length > 0 && onViewSite) || (safeBrochureUrl && onViewBrochure)) && (
-          <div className="mt-3 pt-2.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="mt-3 pt-2.5 border-t flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
             {videos.length > 0 && onViewSite ? (
               <button
                 type="button"
@@ -329,11 +329,11 @@ export default function PropertyCard({
                   e.stopPropagation();
                   onViewSite(property);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-semibold text-white transition-opacity hover:opacity-90 cursor-pointer"
                 style={{ backgroundColor: 'var(--brand-primary)' }}
               >
-                <Play className="h-3 w-3 fill-current" style={{ color: 'var(--brand-accent)' }} />
-                <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
+                <Play className="h-3 w-3 shrink-0 fill-current" style={{ color: 'var(--brand-accent)' }} />
+                <span>Experience 360° Virtual Tour{videos.length > 1 ? ` (${videos.length})` : ''}</span>
               </button>
             ) : (
               <span />
@@ -346,14 +346,14 @@ export default function PropertyCard({
                   e.stopPropagation();
                   onViewBrochure(property);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors hover:bg-black/5 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] sm:text-xs font-semibold transition-colors hover:bg-black/5 cursor-pointer"
                 style={{
                   backgroundColor: 'var(--surface-bg)',
                   border: '1px solid var(--brand-accent)',
                   color: 'var(--text-main)',
                 }}
               >
-                <BookOpen className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
+                <BookOpen className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--brand-accent)' }} />
                 <span>Brochure</span>
               </button>
             )}

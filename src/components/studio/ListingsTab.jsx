@@ -521,7 +521,7 @@ export default function ListingsTab({
 
         <div>
           <label className="block text-[10px] font-semibold uppercase tracking-wider mb-1" style={{ color: 'var(--text-muted)' }}>
-            Site Videos (Select 1 or multiple · Hidden until &quot;View Site&quot; is clicked)
+            Virtual Tour Videos (Select 1 or multiple · Shown via &quot;Experience 360° Virtual Tour&quot;)
           </label>
           <label
             className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer"
@@ -1117,7 +1117,7 @@ export default function ListingsTab({
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-[10px] font-semibold uppercase" style={{ color: 'var(--text-muted)' }}>
-                          Site Videos ({itemVideos.length}) · Shown via &quot;View Site&quot; button
+                          Virtual Tour Videos ({itemVideos.length}) · Shown via &quot;Experience 360° Virtual Tour&quot;
                         </label>
                         <label className="text-[10px] font-semibold underline cursor-pointer" style={{ color: 'var(--brand-accent)' }}>
                           {uploadingVideos
@@ -1142,7 +1142,7 @@ export default function ListingsTab({
                           className="rounded-lg px-3 py-2 text-[11px]"
                           style={{ backgroundColor: 'var(--surface-bg)', color: 'var(--text-muted)' }}
                         >
-                          No site videos uploaded yet. Upload 1 or more walkthrough videos to enable the &quot;View Site&quot; player button.
+                          No tour videos uploaded yet. Upload 1 or more videos to enable the &quot;Experience 360° Virtual Tour&quot; button.
                         </div>
                       ) : (
                         <div className="flex flex-wrap gap-2">
