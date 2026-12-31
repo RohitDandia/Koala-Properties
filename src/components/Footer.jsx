@@ -1,4 +1,3 @@
-import React from 'react';
 import BrandLogo from './BrandLogo';
 
 export default function Footer({
@@ -85,8 +84,8 @@ export default function Footer({
               </a>
             </div>
             <div className="flex flex-wrap gap-4 pt-2 text-xs font-medium text-white/70">
-              <a href="#enclaves" className="hover:text-white">Enclaves</a>
               <a href="#residences" className="hover:text-white">Residences</a>
+              <a href="#enclaves" className="hover:text-white">Enclaves</a>
               <a href="#about" className="hover:text-white">Philosophy</a>
               <a href="#contact" className="hover:text-white">Contact</a>
             </div>

@@ -1,29 +1,47 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { DEFAULT_SITE_CONFIG } from './config/siteConfig';
-import { applyThemeVariables, parseSqftNumber } from './utils/themeUtils';
+import { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
+import { DEFAULT_SITE_CONFIG, PROPERTY_CATEGORIES } from './config/siteConfig';
+import { applyThemeVariables, normalizeStaticImageUrl, parseSqftNumber } from './utils/themeUtils';
+import { checkAdminSession } from './utils/authService';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
-import EnclavesSection from './components/EnclavesSection';
 import ListingsSection from './components/ListingsSection';
+import EnclavesSection from './components/EnclavesSection';
 import AboutSection from './components/AboutSection';
 import TestimonialsSection from './components/TestimonialsSection';
 import ContactSection from './components/ContactSection';
 import Footer from './components/Footer';
 import PropertyModal from './components/PropertyModal';
-import CustomizerDrawer from './components/CustomizerDrawer';
-import SavedDrawer from './components/SavedDrawer';
-import SiteVideoModal from './components/SiteVideoModal';
-import BrochureReaderModal from './components/BrochureReaderModal';
+
+const CustomizerDrawer = lazy(() => import('./components/CustomizerDrawer'));
+const SavedDrawer = lazy(() => import('./components/SavedDrawer'));
+const SiteVideoModal = lazy(() => import('./components/SiteVideoModal'));
+const BrochureReaderModal = lazy(() => import('./components/BrochureReaderModal'));
 
 const STORAGE_KEY = 'koala_properties_jaipur_v8';
 const SAVED_KEY = 'koala_properties_jaipur_saved_v1';
 
-function mergeConfig(parsed) {
+export function mergeConfig(parsed) {
   if (!parsed || typeof parsed !== 'object') return DEFAULT_SITE_CONFIG;
+
+  const normalizeListing = (item) => {
+    const normalizedImages = Array.isArray(item?.images)
+      ? item.images.map(normalizeStaticImageUrl).filter(Boolean)
+      : undefined;
+    return {
+      ...item,
+      image: normalizeStaticImageUrl(item?.image) || normalizedImages?.[0] || '/images/jaipur-hero.webp',
+      ...(normalizedImages ? { images: normalizedImages } : {}),
+    };
+  };
+
   return {
     ...DEFAULT_SITE_CONFIG,
     ...parsed,
-    brand: { ...DEFAULT_SITE_CONFIG.brand, ...parsed.brand },
+    brand: {
+      ...DEFAULT_SITE_CONFIG.brand,
+      ...parsed.brand,
+      logoUrl: normalizeStaticImageUrl(parsed.brand?.logoUrl) || DEFAULT_SITE_CONFIG.brand.logoUrl,
+    },
     theme: DEFAULT_SITE_CONFIG.theme,
     formIntegration: {
       ...DEFAULT_SITE_CONFIG.formIntegration,
@@ -32,17 +50,35 @@ function mergeConfig(parsed) {
         parsed.formIntegration?.web3formsAccessKey?.trim() ||
         DEFAULT_SITE_CONFIG.formIntegration.web3formsAccessKey,
     },
-    hero: { ...DEFAULT_SITE_CONFIG.hero, ...parsed.hero },
+    hero: {
+      ...DEFAULT_SITE_CONFIG.hero,
+      ...parsed.hero,
+      backgroundImage:
+        normalizeStaticImageUrl(parsed.hero?.backgroundImage) || DEFAULT_SITE_CONFIG.hero.backgroundImage,
+    },
     enclaves: Array.isArray(parsed.enclaves)
-      ? parsed.enclaves
+      ? parsed.enclaves.map((e) => ({
+          ...e,
+          image: normalizeStaticImageUrl(e?.image) || '/images/jaipur-civil-lines.webp',
+        }))
       : DEFAULT_SITE_CONFIG.enclaves,
     about: { ...DEFAULT_SITE_CONFIG.about, ...parsed.about },
-    contact: { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact },
+    contact: (() => {
+      const mergedContact = { ...DEFAULT_SITE_CONFIG.contact, ...parsed.contact };
+      if (
+        typeof mergedContact.address === 'string' &&
+        mergedContact.address.trim().toLowerCase() ===
+          'house no. 201, thakur residency, kesar vihar, sawai gaitor, jagatpura, jaipur, rajasthan, india'
+      ) {
+        mergedContact.address = DEFAULT_SITE_CONFIG.contact.address;
+      }
+      return mergedContact;
+    })(),
     localities: Array.isArray(parsed.localities)
       ? parsed.localities
       : DEFAULT_SITE_CONFIG.localities,
     listings: Array.isArray(parsed.listings)
-      ? parsed.listings
+      ? parsed.listings.map(normalizeListing)
       : DEFAULT_SITE_CONFIG.listings,
     testimonials: Array.isArray(parsed.testimonials)
       ? parsed.testimonials
@@ -72,7 +108,8 @@ export default function App() {
   const [savedIds, setSavedIds] = useState(() => {
     try {
       const raw = localStorage.getItem(SAVED_KEY);
-      return raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -94,11 +131,10 @@ export default function App() {
     savedOnly: false,
   });
 
-  const [selectedProperty, setSelectedProperty] = useState(() => {
+  const [selectedPropertyId, setSelectedPropertyId] = useState(() => {
     const hash = window.location.hash;
     if (hash.startsWith('#residence=')) {
-      const id = hash.replace('#residence=', '');
-      return DEFAULT_SITE_CONFIG.listings.find((l) => l.id === id) || null;
+      return hash.replace('#residence=', '');
     }
     return null;
   });
@@ -109,17 +145,28 @@ export default function App() {
   });
   const [editingListingId, setEditingListingId] = useState(null);
   const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
-  const [videoProperty, setVideoProperty] = useState(null);
-  const [brochureProperty, setBrochureProperty] = useState(null);
+  const [videoPropertyId, setVideoPropertyId] = useState(null);
+  const [brochurePropertyId, setBrochurePropertyId] = useState(null);
 
   const [publishState, setPublishState] = useState('idle'); // 'idle' | 'publishing' | 'published'
   const [hasPendingLiveChanges, setHasPendingLiveChanges] = useState(false);
   const [cloudAvailable, setCloudAvailable] = useState(false);
   const [publishError, setPublishError] = useState('');
-  const latestConfigRef = useRef(config);
-  latestConfigRef.current = config;
+  const [adminAuth, setAdminAuth] = useState({
+    checked: false,
+    authenticated: false,
+    configured: true,
+    localMode: false,
+  });
 
-  // Load live published config from Vercel Blob on startup
+  const latestConfigRef = useRef(config);
+  const hasUserEditedRef = useRef(false);
+
+  useEffect(() => {
+    latestConfigRef.current = config;
+  }, [config]);
+
+  // Load live published config from Vercel Blob on startup without clobbering in-progress edits
   useEffect(() => {
     let active = true;
     fetch(`/api/site-config?t=${Date.now()}`, { cache: 'no-store' })
@@ -131,19 +178,13 @@ export default function App() {
       .then((data) => {
         if (!active || !data) return;
         setCloudAvailable(Boolean(data.cloudEnabled));
-        if (!data.config) return;
+        if (!data.config || hasUserEditedRef.current) return;
         const merged = mergeConfig(data.config);
         setConfig(merged);
         latestConfigRef.current = merged;
         setPublishState('published');
         setHasPendingLiveChanges(false);
         setPublishError('');
-        const hash = window.location.hash;
-        if (hash.startsWith('#residence=')) {
-          const id = hash.replace('#residence=', '');
-          const found = merged.listings.find((l) => l.id === id);
-          if (found) setSelectedProperty(found);
-        }
       })
       .catch(() => {
         if (active) setCloudAvailable(false);
@@ -152,6 +193,25 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // Check server admin session when Studio is unlocked/opened
+  useEffect(() => {
+    if (!studioUnlocked && !customizerOpen) return undefined;
+    let active = true;
+    checkAdminSession().then((status) => {
+      if (active) {
+        setAdminAuth({
+          checked: true,
+          authenticated: Boolean(status.authenticated),
+          configured: status.configured !== false,
+          localMode: Boolean(status.localMode),
+        });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [studioUnlocked, customizerOpen]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -183,6 +243,7 @@ export default function App() {
   }, [savedIds]);
 
   const handleUpdateConfig = (nextConfig) => {
+    hasUserEditedRef.current = true;
     latestConfigRef.current = nextConfig;
     setConfig(nextConfig);
     setHasPendingLiveChanges(true);
@@ -196,6 +257,7 @@ export default function App() {
       const res = await fetch('/api/site-config', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ config: latestConfigRef.current }),
       });
       const contentType = res.headers.get('content-type') || '';
@@ -208,6 +270,12 @@ export default function App() {
         return;
       }
       const data = await res.json().catch(() => ({}));
+      if (res.status === 401 || res.status === 403) {
+        setAdminAuth((prev) => ({ ...prev, checked: true, authenticated: false }));
+        setPublishState('idle');
+        setPublishError('Owner login session required to publish changes live.');
+        return;
+      }
       if (res.ok && data?.ok) {
         setCloudAvailable(true);
         setPublishState('published');
@@ -227,14 +295,16 @@ export default function App() {
     }
   }, []);
 
-  // Automatically sync Studio changes to Vercel Blob after brief pause when running on Vercel
+  // Auto-sync only when running on Vercel with an authenticated admin session
   useEffect(() => {
-    if (!cloudAvailable || !hasPendingLiveChanges) return undefined;
+    if (!cloudAvailable || !hasPendingLiveChanges || !adminAuth.authenticated || adminAuth.localMode) {
+      return undefined;
+    }
     const timer = setTimeout(() => {
       handlePublishLive();
     }, 1200);
     return () => clearTimeout(timer);
-  }, [config, cloudAvailable, hasPendingLiveChanges, handlePublishLive]);
+  }, [config, cloudAvailable, hasPendingLiveChanges, adminAuth.authenticated, adminAuth.localMode, handlePublishLive]);
 
   const cities = useMemo(
     () =>
@@ -251,9 +321,7 @@ export default function App() {
     () =>
       Array.from(
         new Set([
-          'Apartments/Flats',
-          'Villa',
-          'Kothi',
+          ...PROPERTY_CATEGORIES,
           ...config.listings.map((l) => l.category).filter(Boolean),
         ])
       ),
@@ -263,6 +331,21 @@ export default function App() {
   const savedProperties = useMemo(
     () => config.listings.filter((item) => savedIds.includes(item.id)),
     [config.listings, savedIds]
+  );
+
+  const selectedProperty = useMemo(
+    () => config.listings.find((l) => l.id === selectedPropertyId) || null,
+    [config.listings, selectedPropertyId]
+  );
+
+  const videoProperty = useMemo(
+    () => config.listings.find((l) => l.id === videoPropertyId) || null,
+    [config.listings, videoPropertyId]
+  );
+
+  const brochureProperty = useMemo(
+    () => config.listings.find((l) => l.id === brochurePropertyId) || null,
+    [config.listings, brochurePropertyId]
   );
 
   const filteredListings = useMemo(() => {
@@ -344,16 +427,19 @@ export default function App() {
   };
 
   const handleResetConfig = () => {
+    hasUserEditedRef.current = true;
     localStorage.removeItem(STORAGE_KEY);
+    latestConfigRef.current = DEFAULT_SITE_CONFIG;
     setConfig(DEFAULT_SITE_CONFIG);
-    setHasPendingLiveChanges(true);
+    setHasPendingLiveChanges(false);
+    setPublishState('idle');
   };
 
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar
         config={config}
-        savedCount={savedIds.length}
+        savedCount={savedProperties.length}
         studioUnlocked={studioUnlocked}
         showingSavedOnly={filters.savedOnly}
         onToggleSavedFilter={() => setSavedDrawerOpen(true)}
@@ -382,9 +468,9 @@ export default function App() {
             setCustomizerOpen(true);
           }}
           onToggleSave={handleToggleSave}
-          onViewSite={setVideoProperty}
-          onViewBrochure={setBrochureProperty}
-          onSelectProperty={setSelectedProperty}
+          onViewSite={(prop) => setVideoPropertyId(prop?.id || null)}
+          onViewBrochure={(prop) => setBrochurePropertyId(prop?.id || null)}
+          onSelectProperty={(prop) => setSelectedPropertyId(prop?.id || null)}
         />
 
         <EnclavesSection
@@ -412,62 +498,80 @@ export default function App() {
         onSelectLocality={handleSelectLocality}
       />
 
-      <PropertyModal
-        property={selectedProperty}
-        contact={config.contact}
-        formIntegration={config.formIntegration}
-        isSaved={selectedProperty ? savedIds.includes(selectedProperty.id) : false}
-        onToggleSave={handleToggleSave}
-        onViewSite={setVideoProperty}
-        onViewBrochure={setBrochureProperty}
-        onClose={() => {
-          setSelectedProperty(null);
-          if (window.location.hash.startsWith('#residence=')) {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-          }
-        }}
-      />
+      {selectedProperty && (
+        <PropertyModal
+          key={selectedProperty.id}
+          property={selectedProperty}
+          contact={config.contact}
+          formIntegration={config.formIntegration}
+          isSaved={savedIds.includes(selectedProperty.id)}
+          onToggleSave={handleToggleSave}
+          onViewSite={(prop) => setVideoPropertyId(prop?.id || null)}
+          onViewBrochure={(prop) => setBrochurePropertyId(prop?.id || null)}
+          onClose={() => {
+            setSelectedPropertyId(null);
+            if (window.location.hash.startsWith('#residence=')) {
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          }}
+        />
+      )}
 
-      <SavedDrawer
-        isOpen={savedDrawerOpen}
-        onClose={() => setSavedDrawerOpen(false)}
-        savedProperties={savedProperties}
-        contact={config.contact}
-        brand={config.brand}
-        onRemoveSaved={handleToggleSave}
-        onSelectProperty={setSelectedProperty}
-        onFilterSavedOnPage={() => {
-          setFilters((prev) => ({ ...prev, savedOnly: true }));
-          document.getElementById('residences')?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
+      <Suspense fallback={null}>
+        {savedDrawerOpen && (
+          <SavedDrawer
+            isOpen={savedDrawerOpen}
+            onClose={() => setSavedDrawerOpen(false)}
+            savedProperties={savedProperties}
+            contact={config.contact}
+            brand={config.brand}
+            onRemoveSaved={handleToggleSave}
+            onSelectProperty={(prop) => setSelectedPropertyId(prop?.id || null)}
+            onFilterSavedOnPage={() => {
+              setFilters((prev) => ({ ...prev, savedOnly: true }));
+              document.getElementById('residences')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
+        )}
 
-      <CustomizerDrawer
-        isOpen={customizerOpen}
-        onClose={() => {
-          setCustomizerOpen(false);
-          setEditingListingId(null);
-        }}
-        config={config}
-        onUpdateConfig={handleUpdateConfig}
-        onResetConfig={handleResetConfig}
-        onPublishLive={handlePublishLive}
-        publishState={publishState}
-        hasPendingLiveChanges={hasPendingLiveChanges}
-        cloudAvailable={cloudAvailable}
-        publishError={publishError}
-        initialEditingListingId={editingListingId}
-      />
+        {customizerOpen && (
+          <CustomizerDrawer
+            isOpen={customizerOpen}
+            onClose={() => {
+              setCustomizerOpen(false);
+              setEditingListingId(null);
+            }}
+            config={config}
+            onUpdateConfig={handleUpdateConfig}
+            onResetConfig={handleResetConfig}
+            onPublishLive={handlePublishLive}
+            publishState={publishState}
+            hasPendingLiveChanges={hasPendingLiveChanges}
+            cloudAvailable={cloudAvailable}
+            publishError={publishError}
+            adminAuth={adminAuth}
+            onAdminAuthChange={setAdminAuth}
+            editingListingId={editingListingId}
+            onChangeEditingListingId={setEditingListingId}
+          />
+        )}
 
-      <SiteVideoModal
-        property={videoProperty}
-        onClose={() => setVideoProperty(null)}
-      />
+        {videoProperty && (
+          <SiteVideoModal
+            key={videoProperty.id}
+            property={videoProperty}
+            onClose={() => setVideoPropertyId(null)}
+          />
+        )}
 
-      <BrochureReaderModal
-        property={brochureProperty}
-        onClose={() => setBrochureProperty(null)}
-      />
+        {brochureProperty && (
+          <BrochureReaderModal
+            key={`${brochureProperty.id}-${brochureProperty.brochureUrl || ''}`}
+            property={brochureProperty}
+            onClose={() => setBrochurePropertyId(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

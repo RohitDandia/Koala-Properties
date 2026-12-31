@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   X,
   MapPin,
@@ -23,7 +23,13 @@ import {
   Play,
   BookOpen,
 } from 'lucide-react';
-import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
+import {
+  formatPropertyPrice,
+  getListingImages,
+  getListingVideos,
+  formatSqft,
+  safeHttpUrl,
+} from '../utils/themeUtils';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function PropertyModal({
@@ -38,26 +44,19 @@ export default function PropertyModal({
 }) {
   const [visitorName, setVisitorName] = useState('');
   const [visitorPhone, setVisitorPhone] = useState('');
-  const [visitorNote, setVisitorNote] = useState('');
+  const [visitorNote, setVisitorNote] = useState(() =>
+    property
+      ? property.isSold
+        ? `I saw ${property.title} (Sold) and would like to know about similar available residences in ${property.city || 'Jaipur'}.`
+        : `I would like to schedule a private viewing and receive the architectural dossier for ${property.title}.`
+      : ''
+  );
+  const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [inquiryResult, setInquiryResult] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-
-  useEffect(() => {
-    if (property) {
-      setVisitorNote(
-        property.isSold
-          ? `I saw ${property.title} (Sold) and would like to know about similar available residences in ${property.city || 'Jaipur'}.`
-          : `I would like to schedule a private viewing and receive the architectural dossier for ${property.title}.`
-      );
-      setInquiryResult(null);
-      setSubmitError('');
-      setCopiedLink(false);
-      setActivePhotoIndex(0);
-    }
-  }, [property]);
 
   useEffect(() => {
     if (!property) return;
@@ -72,6 +71,8 @@ export default function PropertyModal({
 
   const images = getListingImages(property);
   const videos = getListingVideos(property);
+  const safeMapUrl = safeHttpUrl(property.mapUrl, '');
+  const safeBrochureUrl = safeHttpUrl(property.brochureUrl, '');
   const currentImage = images[activePhotoIndex] || images[0];
 
   const handleShare = async () => {
@@ -102,6 +103,7 @@ export default function PropertyModal({
           name: visitorName,
           phone: visitorPhone,
           message: visitorNote,
+          _gotcha: honeypot,
         },
       });
       setInquiryResult(result);
@@ -182,7 +184,7 @@ export default function PropertyModal({
                 <span>View Site{videos.length > 1 ? ` (${videos.length})` : ''}</span>
               </button>
             )}
-            {property.brochureUrl && onViewBrochure && (
+            {safeBrochureUrl && onViewBrochure && (
               <button
                 type="button"
                 onClick={() => onViewBrochure(property)}
@@ -252,11 +254,11 @@ export default function PropertyModal({
                   <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--brand-accent)' }} />
                   {property.location}
                 </span>
-                {property.mapUrl && (
+                {safeMapUrl && (
                   <a
-                    href={property.mapUrl}
+                    href={safeMapUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-semibold text-white hover:bg-white/25"
                   >
                     <span>Map</span>
@@ -299,7 +301,13 @@ export default function PropertyModal({
                   opacity: activePhotoIndex === idx ? 1 : 0.7,
                 }}
               >
-                <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="h-full w-full object-cover" />
+                <img
+                  src={imgUrl}
+                  alt={`Thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               </button>
             ))}
           </div>
@@ -471,6 +479,16 @@ export default function PropertyModal({
                 </div>
               ) : (
                 <form onSubmit={handleInquiry} className="mt-5 space-y-3">
+                  <input
+                    type="text"
+                    name="_gotcha"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    className="hidden"
+                  />
                   <input
                     type="text"
                     required

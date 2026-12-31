@@ -1,4 +1,3 @@
-import React from 'react';
 
 export default function BrandLogo({ brand, size = 'md', onDark = false }) {
   const dimensions =

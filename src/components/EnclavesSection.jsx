@@ -1,5 +1,5 @@
-import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { safeHttpUrl } from '../utils/themeUtils';
 
 export default function EnclavesSection({ enclaves, onSelectLocality }) {
   if (!enclaves || enclaves.length === 0) return null;
@@ -36,8 +36,10 @@ export default function EnclavesSection({ enclaves, onSelectLocality }) {
           >
             <div className="relative aspect-[16/10] overflow-hidden">
               <img
-                src={item.image}
+                src={safeHttpUrl(item.image, '/images/jaipur-civil-lines.webp')}
                 alt={item.name}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div

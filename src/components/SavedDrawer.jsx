@@ -1,6 +1,5 @@
-import React from 'react';
 import { X, Trash2, MessageCircle, Heart, MapPin, ArrowUpRight, Filter } from 'lucide-react';
-import { formatPropertyPrice, formatSqft } from '../utils/themeUtils';
+import { formatPropertyPrice, formatSqft, getListingImages } from '../utils/themeUtils';
 
 export default function SavedDrawer({
   isOpen,
@@ -111,59 +110,114 @@ export default function SavedDrawer({
 
               {/* Saved Cards Row */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {savedProperties.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-xl overflow-hidden flex flex-col"
-                    style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
-                  >
-                    <div className="relative aspect-[16/10] overflow-hidden">
-                      <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
-                      <button
-                        type="button"
-                        onClick={() => onRemoveSaved(item.id)}
-                        className="absolute right-2.5 top-2.5 rounded-full bg-white/95 p-1.5 text-red-600 shadow-sm cursor-pointer"
-                        title="Remove from shortlist"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                {savedProperties.map((item) => {
+                  const thumb = getListingImages(item)[0];
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl overflow-hidden flex flex-col"
+                      style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                    >
+                      <div className="relative aspect-[16/10] overflow-hidden">
+                        <img
+                          src={thumb}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => onRemoveSaved(item.id)}
+                          className="absolute right-2.5 top-2.5 rounded-full bg-white/95 p-1.5 text-red-600 shadow-sm cursor-pointer"
+                          title="Remove from shortlist"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="p-3.5 flex-1 flex flex-col">
+                        <div className="flex items-center gap-1 text-[11px] font-medium" style={{ color: 'var(--brand-accent)' }}>
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{item.city}</span>
+                        </div>
+                        <div className="mt-1 font-display text-lg font-semibold leading-snug">
+                          {item.title}
+                        </div>
+                        <div className="mt-1 text-sm font-semibold tabular-nums">
+                          {item.priceDisplay || formatPropertyPrice(item)}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onSelectProperty(item);
+                          }}
+                          className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
+                          style={{ color: 'var(--brand-accent)' }}
+                        >
+                          <span>View Full Details</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="p-3.5 flex-1 flex flex-col">
-                      <div className="flex items-center gap-1 text-[11px] font-medium" style={{ color: 'var(--brand-accent)' }}>
-                        <MapPin className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{item.city}</span>
-                      </div>
-                      <div className="mt-1 font-display text-lg font-semibold leading-snug">
-                        {item.title}
-                      </div>
-                      <div className="mt-1 text-sm font-semibold">
-                        {item.priceDisplay || formatPropertyPrice(item)}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onClose();
-                          onSelectProperty(item);
-                        }}
-                        className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-semibold cursor-pointer"
-                        style={{ color: 'var(--brand-accent)' }}
-                      >
-                        <span>View Full Details</span>
-                        <ArrowUpRight className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* Side-by-Side Comparison Table */}
+              {/* Comparison: Mobile Cards (< md) & Desktop Side-by-Side Table (>= md) */}
               {savedProperties.length >= 2 && (
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: 'var(--text-muted)' }}>
                     Side-by-Side Comparison
                   </h3>
+
+                  {/* Mobile stacked comparison */}
+                  <div className="space-y-3 md:hidden">
+                    {savedProperties.map((p) => (
+                      <div
+                        key={p.id}
+                        className="rounded-xl p-4 space-y-2 text-xs"
+                        style={{ backgroundColor: 'var(--surface-bg)', border: '1px solid var(--border-subtle)' }}
+                      >
+                        <div className="flex items-center justify-between gap-2 border-b pb-2" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <span className="font-display text-base font-semibold">{p.title}</span>
+                          <span className={`text-[10px] font-bold uppercase ${p.isSold ? 'text-[#8B2635]' : 'text-emerald-700'}`}>
+                            {p.isSold ? 'Sold' : 'Available'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Price</span>
+                            <span className="font-semibold tabular-nums">{p.priceDisplay || formatPropertyPrice(p)}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Locality</span>
+                            <span>{p.city}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Config &amp; Type</span>
+                            <span>{p.bhk || '—'} · {p.category}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Built-Up Area</span>
+                            <span>{formatSqft(p.sqft)}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Plot Size</span>
+                            <span>{p.plotGaj || '—'}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] uppercase" style={{ color: 'var(--text-muted)' }}>Facing</span>
+                            <span>{p.facing || '—'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop side-by-side table */}
                   <div
-                    className="overflow-x-auto rounded-xl"
+                    className="hidden md:block overflow-x-auto rounded-xl"
                     style={{ border: '1px solid var(--border-subtle)', backgroundColor: 'var(--surface-bg)' }}
                   >
                     <table className="w-full min-w-[560px] text-left text-xs">
@@ -193,7 +247,7 @@ export default function SavedDrawer({
                         <tr>
                           <td className="p-3 font-semibold" style={{ color: 'var(--text-muted)' }}>Price</td>
                           {savedProperties.map((p) => (
-                            <td key={p.id} className="p-3 font-semibold">
+                            <td key={p.id} className="p-3 font-semibold tabular-nums">
                               {p.priceDisplay || formatPropertyPrice(p)}
                             </td>
                           ))}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useMemo } from 'react';
 import {
   Mail,
   MapPin,
@@ -10,6 +10,7 @@ import {
   Home,
   Building2,
 } from 'lucide-react';
+import { PROPERTY_CATEGORIES } from '../config/siteConfig';
 import { submitLeadInquiry } from '../utils/formService';
 
 export default function ContactSection({ contact, brand, formIntegration, localities }) {
@@ -18,18 +19,21 @@ export default function ContactSection({ contact, brand, formIntegration, locali
   const [submitError, setSubmitError] = useState('');
   const [submitResult, setSubmitResult] = useState(null);
 
-  const defaultLocs =
-    localities && localities.length > 0
-      ? localities
-      : [
-          'Civil Lines',
-          'Main Vaishali Nagar',
-          'Malviya Nagar',
-          'C-Scheme',
-          'Jagatpura',
-          'Bapu Nagar',
-          'Amer Foothills',
-        ];
+  const defaultLocs = useMemo(
+    () =>
+      localities && localities.length > 0
+        ? localities
+        : [
+            'Civil Lines',
+            'Main Vaishali Nagar',
+            'Malviya Nagar',
+            'C-Scheme',
+            'Jagatpura',
+            'Bapu Nagar',
+            'Amer Foothills',
+          ],
+    [localities]
+  );
 
   const [form, setForm] = useState({
     name: '',
@@ -37,11 +41,27 @@ export default function ContactSection({ contact, brand, formIntegration, locali
     phone: '',
     city: defaultLocs[0] || 'Civil Lines',
     budget: '₹3 Cr – ₹6 Cr',
-    propertyType: 'Villa',
+    propertyType: PROPERTY_CATEGORIES[1] || 'Villa',
     bhkAndArea: '',
     expectedPrice: '',
     message: '',
+    _gotcha: '',
   });
+
+  const selectedCity = defaultLocs.includes(form.city) ? form.city : defaultLocs[0] || '';
+
+  const handleModeSwitch = (nextMode) => {
+    if (nextMode === inquiryMode) return;
+    setInquiryMode(nextMode);
+    setSubmitResult(null);
+    setSubmitError('');
+    setForm((prev) => ({
+      ...prev,
+      bhkAndArea: '',
+      expectedPrice: '',
+      message: '',
+    }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -56,21 +76,23 @@ export default function ContactSection({ contact, brand, formIntegration, locali
               name: form.name,
               email: form.email,
               phone: form.phone,
-              locality: form.city,
+              locality: selectedCity,
               propertyType: form.propertyType,
               bhkAndArea: form.bhkAndArea,
               expectedPrice: form.expectedPrice,
               message: form.message || 'Looking to list my Jaipur property with Koala Properties.',
+              _gotcha: form._gotcha,
             }
           : {
               leadType: 'Buyer Consultation',
-              subject: `Private Consultation: ${form.city} (${form.budget})`,
+              subject: `Private Consultation: ${selectedCity} (${form.budget})`,
               name: form.name,
               email: form.email,
               phone: form.phone,
-              locality: form.city,
+              locality: selectedCity,
               budget: form.budget,
               message: form.message || 'Interested in curated Jaipur residences.',
+              _gotcha: form._gotcha,
             };
 
       const result = await submitLeadInquiry({
@@ -88,8 +110,8 @@ export default function ContactSection({ contact, brand, formIntegration, locali
 
   const whatsappText = encodeURIComponent(
     inquiryMode === 'sell'
-      ? `Hello ${brand.name}, I would like to list/sell my ${form.propertyType} in ${form.city}, Jaipur.`
-      : `Hello ${brand.name}, I would like to inquire about Jaipur residential properties in ${form.city} (${form.budget}).`
+      ? `Hello ${brand.name}, I would like to list/sell my ${form.propertyType} in ${selectedCity}, Jaipur.`
+      : `Hello ${brand.name}, I would like to inquire about Jaipur residential properties in ${selectedCity} (${form.budget}).`
   );
 
   return (
@@ -183,10 +205,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
             <div className="mb-6 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setInquiryMode('buy');
-                  setSubmitResult(null);
-                }}
+                onClick={() => handleModeSwitch('buy')}
                 className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
                 style={{
                   backgroundColor: inquiryMode === 'buy' ? 'var(--brand-primary)' : 'var(--surface-bg)',
@@ -199,10 +218,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setInquiryMode('sell');
-                  setSubmitResult(null);
-                }}
+                onClick={() => handleModeSwitch('sell')}
                 className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer"
                 style={{
                   backgroundColor: inquiryMode === 'sell' ? 'var(--brand-primary)' : 'var(--surface-bg)',
@@ -226,8 +242,8 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                 </h3>
                 <p className="mx-auto max-w-md text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                   {submitResult.delivered
-                    ? `Thank you, ${form.name || 'valued guest'}. Your ${inquiryMode === 'sell' ? 'property listing request' : 'consultation inquiry'} in ${form.city} has been saved for our Jaipur team.`
-                    : `Your ${inquiryMode === 'sell' ? 'property listing brief' : 'consultation brief'} for ${form.city} is ready. Send it immediately via WhatsApp or your email app:`}
+                    ? `Thank you, ${form.name || 'valued guest'}. Your ${inquiryMode === 'sell' ? 'property listing request' : 'consultation inquiry'} in ${selectedCity} has been saved for our Jaipur team.`
+                    : `Your ${inquiryMode === 'sell' ? 'property listing brief' : 'consultation brief'} for ${selectedCity} is ready. Send it immediately via WhatsApp or your email app:`}
                 </p>
 
                 {!submitResult.delivered && (
@@ -269,6 +285,16 @@ export default function ContactSection({ contact, brand, formIntegration, locali
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                <input
+                  type="text"
+                  name="_gotcha"
+                  value={form._gotcha}
+                  onChange={(e) => setForm({ ...form, _gotcha: e.target.value })}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                />
                 <h3 className="font-display text-2xl font-semibold" style={{ color: 'var(--text-main)' }}>
                   {inquiryMode === 'sell'
                     ? 'List Your Jaipur Property With Us'
@@ -330,9 +356,11 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                             color: 'var(--text-main)',
                           }}
                         >
-                          <option>Apartments/Flats</option>
-                          <option>Villa</option>
-                          <option>Kothi</option>
+                          {PROPERTY_CATEGORIES.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -340,7 +368,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                           Jaipur Locality
                         </label>
                         <select
-                          value={form.city}
+                          value={selectedCity}
                           onChange={(e) => setForm({ ...form, city: e.target.value })}
                           className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
                           style={{
@@ -436,7 +464,7 @@ export default function ContactSection({ contact, brand, formIntegration, locali
                         Jaipur Locality
                       </label>
                       <select
-                        value={form.city}
+                        value={selectedCity}
                         onChange={(e) => setForm({ ...form, city: e.target.value })}
                         className="w-full rounded-xl px-4 py-2.5 text-sm outline-none cursor-pointer"
                         style={{
