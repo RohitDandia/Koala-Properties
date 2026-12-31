@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import PropertyCard from './PropertyCard';
 

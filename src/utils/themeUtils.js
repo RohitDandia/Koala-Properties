@@ -1,5 +1,41 @@
 import { FONT_PAIRINGS } from '../config/siteConfig';
 
+const LEGACY_STATIC_IMAGE_RE =
+  /^\/images\/(jaipur-hero|jaipur-civil-lines|jaipur-c-scheme|jaipur-vaishali|jaipur-amer-villa|jaipur-jawahar-circle|jaipur-bapu-nagar|koala-logo)\.jpg$/i;
+
+export function normalizeStaticImageUrl(url) {
+  if (typeof url !== 'string') return '';
+  const trimmed = url.trim();
+  if (LEGACY_STATIC_IMAGE_RE.test(trimmed)) {
+    return trimmed.replace(/\.jpg$/i, '.webp');
+  }
+  return trimmed;
+}
+
+export function safeHttpUrl(rawUrl, fallback = '') {
+  if (typeof rawUrl !== 'string') return fallback;
+  const normalized = normalizeStaticImageUrl(rawUrl);
+  if (!normalized) return fallback;
+
+  if (normalized.startsWith('/') && !normalized.startsWith('//')) {
+    return normalized;
+  }
+
+  if (/^(blob:|data:image\/(jpeg|jpg|png|webp);base64,)/i.test(normalized)) {
+    return normalized;
+  }
+
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return normalized;
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
 export function hexToRgba(hex, alpha = 1) {
   if (!hex || typeof hex !== 'string') return `rgba(16, 24, 36, ${alpha})`;
   const cleaned = hex.replace('#', '').trim();
@@ -76,14 +112,19 @@ export function toPriceCr({ priceValue, priceUnit }) {
 
 export function getListingImages(property) {
   if (!property) return [];
-  const arr = Array.isArray(property.images) ? property.images.filter(Boolean) : [];
+  const arr = Array.isArray(property.images)
+    ? property.images.map((u) => safeHttpUrl(u)).filter(Boolean)
+    : [];
   if (arr.length > 0) return arr;
-  return property.image ? [property.image] : ['/images/jaipur-hero.jpg'];
+  const fallback = safeHttpUrl(property.image, '/images/jaipur-hero.webp');
+  return [fallback];
 }
 
 export function getListingVideos(property) {
   if (!property) return [];
-  return Array.isArray(property.videos) ? property.videos.filter(Boolean) : [];
+  return Array.isArray(property.videos)
+    ? property.videos.map((u) => safeHttpUrl(u)).filter(Boolean)
+    : [];
 }
 
 export function formatSqft(sqft) {

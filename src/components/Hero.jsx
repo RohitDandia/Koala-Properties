@@ -1,8 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowRight, MapPin, Search, Sparkles } from 'lucide-react';
+import { safeHttpUrl } from '../utils/themeUtils';
 
-function getGreetingDetails(date) {
-  const hour = date.getHours();
+function getJaipurHour(date) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      hour: 'numeric',
+      hour12: false,
+    }).formatToParts(date);
+    const hourStr = parts.find((p) => p.type === 'hour')?.value || '12';
+    return Number(hourStr) % 24;
+  } catch {
+    return date.getHours();
+  }
+}
+
+export function getGreetingDetails(date) {
+  const hour = getJaipurHour(date);
   if (hour >= 5 && hour < 12) {
     return { title: 'Good Morning', subtitle: 'Lovely morning.' };
   }
@@ -29,6 +44,7 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
 
   const greeting = getGreetingDetails(now);
   const formattedTime = now.toLocaleTimeString('en-IN', {
+    timeZone: 'Asia/Kolkata',
     hour: 'numeric',
     minute: '2-digit',
     hour12: true,
@@ -44,10 +60,12 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
   return (
     <section id="top" className="relative overflow-hidden">
       <div className="relative min-h-[600px] lg:min-h-[680px] flex items-center">
-        {/* Background architectural photograph */}
+        {/* Background architectural photograph — high priority LCP image */}
         <img
-          src={config.hero.backgroundImage}
+          src={safeHttpUrl(config.hero.backgroundImage, '/images/jaipur-hero.webp')}
           alt="Koala Properties luxury residence"
+          fetchPriority="high"
+          decoding="async"
           className="absolute inset-0 h-full w-full object-cover"
         />
         {/* Constant-theme deep navy architectural overlay */}
@@ -65,16 +83,8 @@ export default function Hero({ config, cities, categories, onQuickSearch }) {
           className="pointer-events-none absolute right-6 top-6 hidden h-64 w-64 opacity-15 lg:block"
           fill="none"
         >
-          <path
-            d="M40 185 L200 55 L360 185"
-            stroke="var(--brand-accent)"
-            strokeWidth="2"
-          />
-          <path
-            d="M75 195 L200 92 L325 195"
-            stroke="#FFFFFF"
-            strokeWidth="1.2"
-          />
+          <path d="M40 185 L200 55 L360 185" stroke="var(--brand-accent)" strokeWidth="2" />
+          <path d="M75 195 L200 92 L325 195" stroke="#FFFFFF" strokeWidth="1.2" />
           <path
             d="M90 320 V190 M310 320 V190 M130 320 A70 70 0 0 1 270 320"
             stroke="var(--brand-accent)"

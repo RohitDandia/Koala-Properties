@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   BedDouble,
   Maximize2,
@@ -13,7 +13,13 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
-import { formatPropertyPrice, getListingImages, getListingVideos, formatSqft } from '../utils/themeUtils';
+import {
+  formatPropertyPrice,
+  getListingImages,
+  getListingVideos,
+  formatSqft,
+  safeHttpUrl,
+} from '../utils/themeUtils';
 
 export default function PropertyCard({
   property,
@@ -28,28 +34,54 @@ export default function PropertyCard({
   const isSold = Boolean(property.isSold);
   const images = getListingImages(property);
   const videos = getListingVideos(property);
+  const safeBrochureUrl = safeHttpUrl(property.brochureUrl, '');
   const coverImage = images[0];
   const hasCarousel = images.length > 1;
 
+  const cardRef = useRef(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const safeSlide = activeSlide < images.length ? activeSlide : 0;
   const [isHovered, setIsHovered] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
+  const [tabVisible, setTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
 
   useEffect(() => {
-    if (activeSlide >= images.length) {
-      setActiveSlide(0);
+    if (!hasCarousel) return undefined;
+    const onVisibilityChange = () => {
+      setTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [hasCarousel]);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!hasCarousel || !el || typeof IntersectionObserver === 'undefined') {
+      return undefined;
     }
-  }, [images.length, activeSlide]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setIsVisible(entries[0].isIntersecting);
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasCarousel]);
 
   useEffect(() => {
-    if (!hasCarousel || isHovered) return undefined;
+    if (!hasCarousel || isHovered || !isVisible || !tabVisible) return undefined;
     const timer = setInterval(() => {
       setActiveSlide((prev) => (prev + 1) % images.length);
     }, 3500);
     return () => clearInterval(timer);
-  }, [hasCarousel, isHovered, images.length]);
+  }, [hasCarousel, isHovered, isVisible, tabVisible, images.length]);
 
   return (
     <article
+      ref={cardRef}
       className="card-surface group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -59,13 +91,15 @@ export default function PropertyCard({
         {hasCarousel ? (
           <div
             className="flex h-full w-full transition-transform duration-700 ease-out"
-            style={{ transform: `translateX(-${activeSlide * 100}%)` }}
+            style={{ transform: `translateX(-${safeSlide * 100}%)` }}
           >
             {images.map((imgUrl, idx) => (
               <img
                 key={`${imgUrl}-${idx}`}
                 src={imgUrl}
                 alt={`${property.title} photo ${idx + 1}`}
+                loading="lazy"
+                decoding="async"
                 className={`h-full w-full shrink-0 object-cover transition-transform duration-500 group-hover:scale-105 ${
                   isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
                 }`}
@@ -76,6 +110,8 @@ export default function PropertyCard({
           <img
             src={coverImage}
             alt={property.title}
+            loading="lazy"
+            decoding="async"
             className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
               isSold ? 'brightness-[0.82] saturate-[0.85]' : ''
             }`}
@@ -124,7 +160,7 @@ export default function PropertyCard({
                   }}
                   aria-label={`View photo ${idx + 1}`}
                   className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                    activeSlide === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
+                    safeSlide === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/55 hover:bg-white/80'
                   }`}
                 />
               ))}
@@ -219,7 +255,7 @@ export default function PropertyCard({
             {images.length > 1 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-xs">
                 <Images className="h-3 w-3" />
-                {activeSlide + 1}/{images.length}
+                {safeSlide + 1}/{images.length}
               </span>
             )}
             <span
@@ -284,7 +320,7 @@ export default function PropertyCard({
           )}
         </div>
 
-        {((videos.length > 0 && onViewSite) || (property.brochureUrl && onViewBrochure)) && (
+        {((videos.length > 0 && onViewSite) || (safeBrochureUrl && onViewBrochure)) && (
           <div className="mt-3 pt-2.5 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
             {videos.length > 0 && onViewSite ? (
               <button
@@ -303,7 +339,7 @@ export default function PropertyCard({
               <span />
             )}
 
-            {property.brochureUrl && onViewBrochure && (
+            {safeBrochureUrl && onViewBrochure && (
               <button
                 type="button"
                 onClick={(e) => {

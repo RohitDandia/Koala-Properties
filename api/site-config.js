@@ -1,4 +1,6 @@
 import { get, put } from '@vercel/blob';
+import { requireAdminSession } from './_lib/auth.js';
+import { sanitizeSiteConfig } from './_lib/validation.js';
 
 const CONFIG_PATH = 'koala/site-config.json';
 const NO_CACHE_HEADERS = {
@@ -40,24 +42,28 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  const auth = requireAdminSession(request);
+  if (!auth.ok) return auth.response;
+
   try {
     if (!process.env.BLOB_READ_WRITE_TOKEN) {
       return Response.json(
         { ok: false, cloudEnabled: false, error: 'Cloud storage is not configured.' },
-        { status: 503 }
+        { status: 503, headers: NO_CACHE_HEADERS }
       );
     }
 
-    const body = await request.json();
-    const config = body?.config || body;
-    if (!config || !config.brand || !Array.isArray(config.listings)) {
+    const body = await request.json().catch(() => null);
+    const rawConfig = body?.config || body;
+    const validated = sanitizeSiteConfig(rawConfig);
+    if (validated.error) {
       return Response.json(
-        { ok: false, error: 'Invalid site configuration payload.' },
-        { status: 400 }
+        { ok: false, error: validated.error },
+        { status: 400, headers: NO_CACHE_HEADERS }
       );
     }
 
-    const blob = await put(CONFIG_PATH, JSON.stringify(config), {
+    const blob = await put(CONFIG_PATH, JSON.stringify(validated.config), {
       access: 'public',
       addRandomSuffix: false,
       allowOverwrite: true,
@@ -66,14 +72,14 @@ export async function POST(request) {
     });
 
     return Response.json(
-      { ok: true, cloudEnabled: true, url: blob.url },
+      { ok: true, cloudEnabled: true, url: blob.url, config: validated.config },
       { headers: NO_CACHE_HEADERS }
     );
   } catch (error) {
     console.error('Failed to save site config to Blob:', error);
     return Response.json(
       { ok: false, error: 'Failed to publish site configuration.' },
-      { status: 500 }
+      { status: 500, headers: NO_CACHE_HEADERS }
     );
   }
 }

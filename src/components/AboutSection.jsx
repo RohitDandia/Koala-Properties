@@ -1,5 +1,5 @@
-import React from 'react';
 import { Compass, ShieldCheck, KeyRound } from 'lucide-react';
+import { safeHttpUrl } from '../utils/themeUtils';
 
 export default function AboutSection({ about, brand }) {
   const icons = [Compass, ShieldCheck, KeyRound];
@@ -32,8 +32,10 @@ export default function AboutSection({ about, brand }) {
             <div className="mt-8 flex items-center gap-4">
               <div className="h-16 w-16 overflow-hidden rounded-xl bg-white p-1 border border-[var(--brand-accent)]/60 shadow-md">
                 <img
-                  src={brand.logoUrl}
+                  src={safeHttpUrl(brand.logoUrl, '/images/koala-logo.webp')}
                   alt={brand.name}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </div>

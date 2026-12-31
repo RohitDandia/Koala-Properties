@@ -53,6 +53,8 @@ export const THEME_PRESETS = [
   },
 ];
 
+export const PROPERTY_CATEGORIES = ['Apartments/Flats', 'Villa', 'Kothi'];
+
 export const FONT_PAIRINGS = [
   {
     id: 'signature',
@@ -81,7 +83,7 @@ export const DEFAULT_SITE_CONFIG = {
   brand: {
     name: 'Koala Properties',
     tagline: 'Jaipur Residences & Private Villas',
-    logoUrl: '/images/koala-logo.jpg',
+    logoUrl: '/images/koala-logo.webp',
     logoStyle: 'ivory-badge', // 'blend' | 'ivory-badge' | 'circle'
     established: '2019',
     reraNote: 'Rajasthan RERA Registered Advisory · Jaipur Residential Portfolio',
@@ -112,7 +114,7 @@ export const DEFAULT_SITE_CONFIG = {
     primaryCta: 'Explore Residences',
     secondaryCta: 'Book Private Viewing',
     showGreeting: true,
-    backgroundImage: '/images/jaipur-hero.jpg',
+    backgroundImage: '/images/jaipur-hero.webp',
     stats: [
       { value: '₹320 Cr+', label: 'Jaipur Portfolio Sold' },
       { value: '65+', label: 'Curated Homes' },
@@ -124,25 +126,25 @@ export const DEFAULT_SITE_CONFIG = {
       name: 'Civil Lines',
       subtitle: 'Tree-Lined Heritage Bungalows',
       guideRange: '₹8 Cr – ₹18 Cr',
-      image: '/images/jaipur-civil-lines.jpg',
+      image: '/images/jaipur-civil-lines.webp',
     },
     {
       name: 'C-Scheme',
       subtitle: 'Central Park Apartments & Flats',
       guideRange: '₹4.5 Cr – ₹11 Cr',
-      image: '/images/jaipur-c-scheme.jpg',
+      image: '/images/jaipur-c-scheme.webp',
     },
     {
       name: 'Main Vaishali Nagar',
       subtitle: 'Modern Sandstone Villas',
       guideRange: '₹3 Cr – ₹7 Cr',
-      image: '/images/jaipur-vaishali.jpg',
+      image: '/images/jaipur-vaishali.webp',
     },
     {
       name: 'Amer Foothills',
       subtitle: 'Aravalli Estate Sanctuaries',
       guideRange: '₹6.5 Cr – ₹15 Cr',
-      image: '/images/jaipur-amer-villa.jpg',
+      image: '/images/jaipur-amer-villa.webp',
     },
   ],
   about: {
@@ -203,8 +205,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '800 Gaj',
       reraId: 'JDA Freehold Patta',
       mapUrl: 'https://maps.google.com/?q=Civil+Lines+Jaipur',
-      image: '/images/jaipur-civil-lines.jpg',
-      images: ['/images/jaipur-civil-lines.jpg', '/images/jaipur-hero.jpg'],
+      image: '/images/jaipur-civil-lines.webp',
+      images: ['/images/jaipur-civil-lines.webp', '/images/jaipur-hero.webp'],
       highlights: [
         'JDA Approved Freehold Patta',
         'Dholpur Sandstone & Neem Courtyard',
@@ -234,8 +236,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '',
       reraId: 'RAJ/P/2025/2941',
       mapUrl: 'https://maps.google.com/?q=C-Scheme+Jaipur',
-      image: '/images/jaipur-c-scheme.jpg',
-      images: ['/images/jaipur-c-scheme.jpg', '/images/jaipur-jawahar-circle.jpg'],
+      image: '/images/jaipur-c-scheme.webp',
+      images: ['/images/jaipur-c-scheme.webp', '/images/jaipur-jawahar-circle.webp'],
       highlights: [
         'Wrap-Around Sunset Terrace',
         'Private Keyed Elevator Lobby',
@@ -265,8 +267,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '1,275 Gaj',
       reraId: 'RAJ/P/2024/2610',
       mapUrl: 'https://maps.google.com/?q=Amer+Kukas+Jaipur',
-      image: '/images/jaipur-amer-villa.jpg',
-      images: ['/images/jaipur-amer-villa.jpg', '/images/jaipur-hero.jpg'],
+      image: '/images/jaipur-amer-villa.webp',
+      images: ['/images/jaipur-amer-villa.webp', '/images/jaipur-hero.webp'],
       highlights: [
         'Uninterrupted Aravalli Hill Views',
         'Central Reflecting Water Court',
@@ -296,8 +298,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '355 Gaj',
       reraId: 'JDA Approved',
       mapUrl: 'https://maps.google.com/?q=Vaishali+Nagar+Jaipur',
-      image: '/images/jaipur-vaishali.jpg',
-      images: ['/images/jaipur-vaishali.jpg', '/images/jaipur-bapu-nagar.jpg'],
+      image: '/images/jaipur-vaishali.webp',
+      images: ['/images/jaipur-vaishali.webp', '/images/jaipur-bapu-nagar.webp'],
       highlights: [
         'Cantilevered Upper Lounge Balcony',
         'Carved Sandstone & Teak Facade',
@@ -327,8 +329,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '',
       reraId: 'RAJ/P/2025/3182',
       mapUrl: 'https://maps.google.com/?q=Jawahar+Circle+Malviya+Nagar+Jaipur',
-      image: '/images/jaipur-jawahar-circle.jpg',
-      images: ['/images/jaipur-jawahar-circle.jpg', '/images/jaipur-c-scheme.jpg'],
+      image: '/images/jaipur-jawahar-circle.webp',
+      images: ['/images/jaipur-jawahar-circle.webp', '/images/jaipur-c-scheme.webp'],
       highlights: [
         'Deep Timber Dining Deck',
         'Views Over Jawahar Circle Greens',
@@ -358,8 +360,8 @@ export const DEFAULT_SITE_CONFIG = {
       plotGaj: '500 Gaj',
       reraId: 'JDA Freehold Patta',
       mapUrl: 'https://maps.google.com/?q=Bapu+Nagar+Jaipur',
-      image: '/images/jaipur-bapu-nagar.jpg',
-      images: ['/images/jaipur-bapu-nagar.jpg', '/images/jaipur-hero.jpg'],
+      image: '/images/jaipur-bapu-nagar.webp',
+      images: ['/images/jaipur-bapu-nagar.webp', '/images/jaipur-hero.webp'],
       highlights: [
         'Infinity Courtyard Plunge Pool',
         'Double-Height Living Atrium',

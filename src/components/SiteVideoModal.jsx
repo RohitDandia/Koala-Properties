@@ -1,14 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { X, Play, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { getListingVideos } from '../utils/themeUtils';
 
 export default function SiteVideoModal({ property, onClose }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const videos = getListingVideos(property);
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [property]);
 
   useEffect(() => {
     if (!property) return undefined;

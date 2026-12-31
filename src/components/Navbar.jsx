@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Menu, X, SlidersHorizontal, Heart, Calendar, Phone } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 
@@ -20,8 +20,8 @@ export default function Navbar({
   }, []);
 
   const navLinks = [
-    { label: 'Enclaves', href: '#enclaves' },
     { label: 'Residences', href: '#residences' },
+    { label: 'Enclaves', href: '#enclaves' },
     { label: 'Philosophy', href: '#about' },
     { label: 'Client Stories', href: '#testimonials' },
     { label: 'Contact', href: '#contact' },
