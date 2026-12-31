@@ -175,7 +175,7 @@ export const DEFAULT_SITE_CONFIG = {
     email: 'Koalajaipur@gmail.com',
     whatsapp: '919602094339',
     address:
-      'House No. 201, Thakur Residency, Kesar Vihar, Sawai Gaitor, Jagatpura, Jaipur, Rajasthan, India',
+      'House No. 201, The Residency, Kesar Vihar, Sawai Gaitor, Jagatpura, Jaipur, Rajasthan, India',
     hours: 'Mon – Sun · 10:00 AM – 7:30 PM IST',
     instagram: '@koalaproperties.jaipur',
   },
