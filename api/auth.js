@@ -5,7 +5,7 @@ import {
   isAuthConfigured,
   requireAdminSession,
   signSessionToken,
-  verifyAdminPassword,
+  verifyAdminCredentials,
 } from './_lib/auth.js';
 
 const NO_CACHE = { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0' };
@@ -54,10 +54,11 @@ export async function POST(request) {
     }
 
     const body = await request.json().catch(() => ({}));
+    const username = typeof body?.username === 'string' ? body.username : '';
     const password = typeof body?.password === 'string' ? body.password : '';
-    if (!verifyAdminPassword(password)) {
+    if (!verifyAdminCredentials(username, password)) {
       return Response.json(
-        { ok: false, authenticated: false, error: 'Incorrect Owner Studio password.' },
+        { ok: false, authenticated: false, error: 'Incorrect Owner Studio username or password.' },
         { status: 401, headers: NO_CACHE }
       );
     }

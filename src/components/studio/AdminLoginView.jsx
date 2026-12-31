@@ -3,17 +3,18 @@ import { Lock, Loader2, ShieldAlert, LogIn } from 'lucide-react';
 import { loginAdmin } from '../../utils/authService';
 
 export default function AdminLoginView({ configured = true, onAuthenticated }) {
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!password) return;
+    if (!username.trim() || !password) return;
     setSubmitting(true);
     setError('');
     try {
-      const result = await loginAdmin(password);
+      const result = await loginAdmin(username.trim(), password);
       if (result?.authenticated) {
         setPassword('');
         onAuthenticated({
@@ -69,11 +70,35 @@ export default function AdminLoginView({ configured = true, onAuthenticated }) {
         )}
 
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Enter your Owner Studio password to unlock live website editing, media uploads, and the
-          private buyer &amp; seller leads inbox.
+          Sign in with your Owner Studio username and password to unlock live website editing,
+          media uploads, and the private buyer &amp; seller leads inbox.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-3">
+          <div>
+            <label
+              htmlFor="owner-studio-username"
+              className="block text-[10px] font-semibold uppercase tracking-wider mb-1"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              Username
+            </label>
+            <input
+              id="owner-studio-username"
+              type="text"
+              required
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Enter username"
+              className="w-full rounded-xl px-3.5 py-2.5 text-sm outline-none"
+              style={{
+                backgroundColor: 'var(--surface-card)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            />
+          </div>
+
           <div>
             <label
               htmlFor="owner-studio-password"

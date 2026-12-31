@@ -84,7 +84,7 @@ async function loginAsOwner(ip = '10.0.0.1') {
     makeRequest('https://koala-properties.vercel.app/api/auth', {
       method: 'POST',
       ip,
-      body: { password: 'super-strong-owner-password' },
+      body: { username: 'admin', password: 'super-strong-owner-password' },
     })
   );
   expect(res.status).toBe(200);
@@ -99,6 +99,7 @@ describe('Koala Properties API Security & Concurrency Suite', () => {
     mockBlobStore.clear();
     resetRateLimitsForTest();
     process.env.BLOB_READ_WRITE_TOKEN = 'vercel_blob_rw_test_token';
+    process.env.ADMIN_USERNAME = 'admin';
     process.env.ADMIN_PASSWORD = 'super-strong-owner-password';
     process.env.ADMIN_SESSION_SECRET = 'test-session-secret-key-minimum-32-chars';
     delete process.env.PRIVATE_BLOB_READ_WRITE_TOKEN;
@@ -133,12 +134,21 @@ describe('Koala Properties API Security & Concurrency Suite', () => {
   });
 
   it('rate limits brute-force login attempts with 429 and verifies signed session cookies', async () => {
+    const badUserRes = await authPost(
+      makeRequest('https://example.com/api/auth', {
+        method: 'POST',
+        ip: '192.0.2.56',
+        body: { username: 'notadmin', password: 'super-strong-owner-password' },
+      })
+    );
+    expect(badUserRes.status).toBe(401);
+
     for (let i = 0; i < 5; i += 1) {
       const badRes = await authPost(
         makeRequest('https://example.com/api/auth', {
           method: 'POST',
           ip: '192.0.2.55',
-          body: { password: 'wrong' },
+          body: { username: 'admin', password: 'wrong' },
         })
       );
       expect(badRes.status).toBe(401);
@@ -148,7 +158,7 @@ describe('Koala Properties API Security & Concurrency Suite', () => {
       makeRequest('https://example.com/api/auth', {
         method: 'POST',
         ip: '192.0.2.55',
-        body: { password: 'super-strong-owner-password' },
+        body: { username: 'admin', password: 'super-strong-owner-password' },
       })
     );
     expect(blocked.status).toBe(429);

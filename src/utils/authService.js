@@ -14,12 +14,12 @@ export async function checkAdminSession() {
   }
 }
 
-export async function loginAdmin(password) {
+export async function loginAdmin(username, password) {
   const res = await fetch('/api/auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'same-origin',
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ username, password }),
   });
   const ct = res.headers.get('content-type') || '';
   if (!ct.includes('application/json')) {

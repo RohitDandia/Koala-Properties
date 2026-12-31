@@ -5,19 +5,30 @@ const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
 const rateBuckets = new Map();
 
 export function getAuthSecrets() {
+  const adminUsername = (process.env.ADMIN_USERNAME || 'admin').trim();
   const adminPassword = process.env.ADMIN_PASSWORD || '';
   const sessionSecret = process.env.ADMIN_SESSION_SECRET || '';
   const encryptionSecret = process.env.LEADS_ENCRYPTION_KEY || sessionSecret;
-  return { adminPassword, sessionSecret, encryptionSecret };
+  return { adminUsername, adminPassword, sessionSecret, encryptionSecret };
 }
 
 export function isAuthConfigured() {
-  const { adminPassword, sessionSecret } = getAuthSecrets();
-  return adminPassword.length > 0 && sessionSecret.length >= 16;
+  const { adminUsername, adminPassword, sessionSecret } = getAuthSecrets();
+  return adminUsername.length > 0 && adminPassword.length > 0 && sessionSecret.length >= 16;
 }
 
 function sha256Buffer(value) {
   return crypto.createHash('sha256').update(String(value), 'utf8').digest();
+}
+
+export function verifyAdminUsername(candidate) {
+  const { adminUsername } = getAuthSecrets();
+  if (!adminUsername || typeof candidate !== 'string' || !candidate.trim()) {
+    return false;
+  }
+  const a = sha256Buffer(candidate.trim());
+  const b = sha256Buffer(adminUsername);
+  return crypto.timingSafeEqual(a, b);
 }
 
 export function verifyAdminPassword(candidate) {
@@ -28,6 +39,12 @@ export function verifyAdminPassword(candidate) {
   const a = sha256Buffer(candidate);
   const b = sha256Buffer(adminPassword);
   return crypto.timingSafeEqual(a, b);
+}
+
+export function verifyAdminCredentials(username, password) {
+  const userOk = verifyAdminUsername(username);
+  const passOk = verifyAdminPassword(password);
+  return userOk && passOk;
 }
 
 function base64UrlEncode(input) {
